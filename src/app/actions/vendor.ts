@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession, requireUser, audit } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { buildProductSearchText } from "@/lib/product-search";
 import { changeOrderStatusAsVendor } from "@/lib/orders";
 import { sendOrderShippedEmail } from "@/lib/mail";
 
@@ -26,9 +27,10 @@ export async function saveProductAction(formData: FormData) {
   if (name.length < 2) redirect(id ? `/vendor/products/${id}?error=nom` : "/vendor/products/new?error=nom");
 
   const price = Math.max(0, Number(formData.get("price") ?? 0));
+  const categoryId = String(formData.get("categoryId") ?? "");
+  const category = categoryId ? await prisma.category.findUnique({ where: { id: categoryId }, select: { name: true } }) : null;
   const comparePrice = Number(formData.get("comparePrice") ?? 0) || null;
   const stock = Math.max(0, Number(formData.get("stock") ?? 0));
-  const categoryId = String(formData.get("categoryId") ?? "");
   const imagesRaw = String(formData.get("images") ?? "").trim();
   const images = imagesRaw
     .split(/\n|,/)
@@ -48,6 +50,7 @@ export async function saveProductAction(formData: FormData) {
     seoTitle: String(formData.get("seoTitle") ?? "") || `${name} — ${vendor.shopName}`,
     seoDescription: String(formData.get("seoDescription") ?? "").slice(0, 160) || null,
     images: JSON.stringify(images.length ? images : [`https://picsum.photos/seed/${slugify(name)}/900/900`]),
+    searchText: buildProductSearchText({ name, shortDescription: String(formData.get("shortDescription") ?? "").slice(0, 200) || null, description: String(formData.get("description") ?? "").trim(), brand: String(formData.get("brand") ?? vendor.shopName), category: category?.name }),
   };
 
   if (id) {

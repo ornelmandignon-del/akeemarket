@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n";
 import { ProductCard } from "@/components/product-card";
 import { Breadcrumbs, EmptyState, Pagination } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { buildProductWhere } from "@/lib/product-search";
 import type { Prisma } from "@prisma/client";
 
 const PER_PAGE = 12;
@@ -27,18 +28,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const categoryIds = category ? [category.id, ...category.children.map((c) => c.id)] : undefined;
   const vendor = searchParams.vendor ? await prisma.vendor.findUnique({ where: { slug: searchParams.vendor } }) : null;
 
-  const where: Prisma.ProductWhereInput = {
-    status: "ACTIVE",
-    ...(q ? { OR: [{ name: { contains: q } }, { description: { contains: q } }, { brand: { contains: q } }] } : {}),
-    ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
-    ...(vendor ? { vendorId: vendor.id } : {}),
-    ...(searchParams.promo === "1" ? { comparePrice: { not: null } } : {}),
-    ...(searchParams.stock === "1" ? { stock: { gt: 0 } } : {}),
-    ...(searchParams.rating ? { rating: { gte: Number(searchParams.rating) } } : {}),
-    ...(searchParams.min || searchParams.max
-      ? { price: { ...(searchParams.min ? { gte: Number(searchParams.min) } : {}), ...(searchParams.max ? { lte: Number(searchParams.max) } : {}) } }
-      : {}),
-  };
+  const where = buildProductWhere({
+    q,
+    categoryIds,
+    vendorId: vendor?.id,
+    minPrice: searchParams.min ? Number(searchParams.min) : undefined,
+    maxPrice: searchParams.max ? Number(searchParams.max) : undefined,
+    rating: searchParams.rating ? Number(searchParams.rating) : undefined,
+    inStockOnly: searchParams.stock === "1",
+    promoOnly: searchParams.promo === "1",
+  });
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     sort === "new" ? { createdAt: "desc" } : sort === "price-asc" ? { price: "asc" } : sort === "price-desc" ? { price: "desc" } : sort === "rating" ? { rating: "desc" } : { sold: "desc" };

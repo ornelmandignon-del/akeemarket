@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { buildProductSearchText } from "../src/lib/product-search";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 
@@ -327,6 +328,7 @@ async function main() {
         views: (p.sold ?? 10) * 12,
         seoTitle: `${p.name} — ${p.brand} | Akeemarket`,
         seoDescription: p.desc.slice(0, 150),
+        searchText: buildProductSearchText({ name: p.name, shortDescription: p.desc.slice(0, 90) + "…", description: p.desc, brand: p.brand, category: p.cat }),
         createdAt: new Date(Date.now() - (i % 20) * 86400000),
         variants: p.variants
           ? { create: p.variants.map(([name, value, delta], idx) => ({ name, value, price: Math.round((p.price + delta) * 100), stock: 6, sku: `${p.slug}-${idx}` })) }

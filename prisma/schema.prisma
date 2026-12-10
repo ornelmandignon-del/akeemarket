@@ -136,10 +136,11 @@ model Product {
   sold             Int      @default(0)
   rating           Float    @default(0)
   reviewCount      Int      @default(0)
-  seoTitle         String?
+    seoTitle         String?
   seoDescription   String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  searchText       String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   vendor     Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   category   Category   @relation(fields: [categoryId], references: [id])

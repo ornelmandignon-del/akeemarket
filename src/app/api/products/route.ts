@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseImages } from "@/lib/utils";
+import { buildProductWhere } from "@/lib/product-search";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,13 @@ export async function GET(request: Request) {
   const cat = category ? await prisma.category.findUnique({ where: { slug: category }, include: { children: true } }) : null;
   const shop = vendor ? await prisma.vendor.findUnique({ where: { slug: vendor } }) : null;
 
-  const where = {
-    status: "ACTIVE",
-    ...(q ? { OR: [{ name: { contains: q } }, { description: { contains: q } }, { brand: { contains: q } }] } : {}),
-    ...(cat ? { categoryId: { in: [cat.id, ...cat.children.map((c) => c.id)] } } : {}),
-    ...(shop ? { vendorId: shop.id } : {}),
-    ...(min > 0 || max > 0 ? { price: { ...(min > 0 ? { gte: min } : {}), ...(max > 0 ? { lte: max } : {}) } } : {}),
-  };
+  const where = buildProductWhere({
+    q,
+    categoryIds: cat ? [cat.id, ...cat.children.map((c) => c.id)] : undefined,
+    vendorId: shop?.id,
+    minPrice: min > 0 ? min : undefined,
+    maxPrice: max > 0 ? max : undefined,
+  });
 
   const orderBy =
     sort === "new" ? { createdAt: "desc" as const } : sort === "price-asc" ? { price: "asc" as const } : sort === "price-desc" ? { price: "desc" as const } : { sold: "desc" as const };

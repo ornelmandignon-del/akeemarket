@@ -16,7 +16,7 @@
     "orders:expire": "tsx prisma/expire-orders.ts",
     "setup": "prisma generate && prisma db push && prisma db seed",
     "pretest": "node tests/prepare-db.mjs",
-    "test": "node --import tsx --test --test-concurrency=1 tests/utils.test.ts tests/mail.test.ts tests/money.test.ts tests/vendor-status.test.ts tests/i18n.test.ts"
+    "test": "node --import tsx --test --test-concurrency=1 tests/utils.test.ts tests/mail.test.ts tests/money.test.ts tests/vendor-status.test.ts tests/i18n.test.ts tests/search.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
