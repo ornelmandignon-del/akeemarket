@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 
 export async function setLocaleAction(locale: string, path: string) {
-  if (!["fr", "en", "it"].includes(locale)) return;
+  if (!["fr", "en", "it", "de", "sl", "sk", "ro"].includes(locale)) return;
   cookies().set("akee_locale", locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   revalidatePath(path || "/");
 }

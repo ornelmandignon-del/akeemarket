@@ -28,7 +28,7 @@ test("orderProgress maps status to a percentage", () => {
 });
 
 test("formatPrice renders EUR with two decimals", () => {
-  const out = formatPrice(89.9);
+  const out = formatPrice(8990);
   assert.match(out, /89,90/);
 });
 

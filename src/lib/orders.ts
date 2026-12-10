@@ -4,7 +4,7 @@ import { sendOrderPaidEmail, sendOrderRefundedEmail } from "./mail";
 import { ORDER_STATUS_LABELS } from "./utils";
 
 function round(n: number) {
-  return Math.round(n * 100) / 100;
+  return Math.round(n);
 }
 
 /** Net owed to each vendor: goods minus commission. */
@@ -53,8 +53,8 @@ export async function settleOrderPayment(orderId: string) {
           title: `Paiement reçu · ${order.number}`,
           content:
             order.status === "DELIVERED"
-              ? `Commande livrée et encaissée : ${net.toFixed(2)} € nets.`
-              : `Commande payée : ${net.toFixed(2)} € nets. Préparez l'expédition.`,
+              ? `Commande livrée et encaissée : ${(net / 100).toFixed(2)} € nets.`
+              : `Commande payée : ${(net / 100).toFixed(2)} € nets. Préparez l'expédition.`,
           link: "/vendor/orders",
         },
       });
@@ -78,7 +78,7 @@ export async function settleOrderPayment(orderId: string) {
   });
 
   if (settled && order.user?.email) {
-    await sendOrderPaidEmail(order.user.email, order.user.name, order.number, `${order.total.toFixed(2)} €`);
+    await sendOrderPaidEmail(order.user.email, order.user.name, order.number, `${(order.total / 100).toFixed(2)} €`);
   }
   return settled;
 }
@@ -293,7 +293,7 @@ export async function refundOrderPayment(orderId: string) {
           userId: vendor.userId,
           type: "ORDER",
           title: `Commande remboursée · ${order.number}`,
-          content: `Le montant de ${net.toFixed(2)} € a été retiré de votre portefeuille.`,
+          content: `Le montant de ${(net / 100).toFixed(2)} € a été retiré de votre portefeuille.`,
           link: "/vendor/wallet",
         },
       });
@@ -317,7 +317,7 @@ export async function refundOrderPayment(orderId: string) {
         userId: order.userId,
         type: "ORDER",
         title: `Remboursement confirmé · ${order.number}`,
-        content: `Votre commande est remboursée : ${order.total.toFixed(2)} € vous seront rendus.`,
+        content: `Votre commande est remboursée : ${(order.total / 100).toFixed(2)} € vous seront rendus.`,
         link: `/account/orders/${order.id}`,
       },
     });
@@ -326,7 +326,7 @@ export async function refundOrderPayment(orderId: string) {
   });
 
   if (refunded && order.user?.email) {
-    await sendOrderRefundedEmail(order.user.email, order.user.name, order.number, `${order.total.toFixed(2)} €`);
+    await sendOrderRefundedEmail(order.user.email, order.user.name, order.number, `${(order.total / 100).toFixed(2)} €`);
   }
   return refunded;
 }

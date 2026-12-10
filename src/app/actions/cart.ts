@@ -21,12 +21,15 @@ export async function addToCartAction(formData: FormData) {
   const back = String(formData.get("back") ?? "/cart");
   if (!productId) redirect(back);
 
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  const product = await prisma.product.findUnique({ where: { id: productId }, include: { variants: true } });
   if (!product || product.status !== "ACTIVE") redirect(`${back}?error=indisponible`);
+
+  const variant = variantId ? product.variants.find((v) => v.id === variantId) : undefined;
+  const stock = variant ? variant.stock : product.stock;
+  if (variant && stock <= 0) redirect(`${back}?error=stock`);
 
   const cart = readCart();
   const line = cart.find((l) => l.productId === productId && (l.variantId ?? "") === (variantId ?? ""));
-  const stock = product.stock;
   if (line) line.qty = Math.min(MAX_QTY, stock, line.qty + qty);
   else cart.push({ productId, variantId, qty: Math.min(stock || 1, qty) });
   writeCart(cart);
@@ -112,7 +115,7 @@ export async function checkoutAction(formData: FormData) {
         productImage: l.image,
         qty: l.qty,
         price: l.price,
-        commission: Math.round(l.price * l.qty * ((vendor?.commission ?? 10) / 100) * 100) / 100,
+        commission: Math.round(l.price * l.qty * ((vendor?.commission ?? 10) / 100)),
       };
     })
   );
@@ -131,10 +134,10 @@ export async function checkoutAction(formData: FormData) {
           userId: session.id,
           status: "PENDING",
           subtotal: withCoupon.subtotal,
-          shipping: Math.round((withCoupon.shipping + expressFee) * 100) / 100,
+          shipping: Math.round(withCoupon.shipping + expressFee),
           tax: withCoupon.tax,
           discount: withCoupon.discount,
-          total: Math.round((withCoupon.total + expressFee) * 100) / 100,
+          total: Math.round(withCoupon.total + expressFee),
           currency: "EUR",
           shippingAddress: JSON.stringify(shippingAddress),
           paymentMethod: method,

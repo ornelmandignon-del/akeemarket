@@ -29,8 +29,8 @@ export type CartTotals = {
 
 export const CART_COOKIE = "akee_cart";
 export const COUPON_COOKIE = "akee_coupon";
-const SHIPPING_PER_VENDOR = 4.9;
-const FREE_SHIPPING_FROM = 80;
+const SHIPPING_PER_VENDOR = 490;
+const FREE_SHIPPING_FROM = 8000;
 const TAX_RATE = 0.2;
 
 export function readCart(): CartItem[] {
@@ -98,7 +98,7 @@ function computeTotals(lines: { price: number; qty: number; vendorId: string }[]
     const vendorTotal = lines.filter((l) => l.vendorId === v).reduce((x, l) => x + l.price * l.qty, 0);
     return s + (vendorTotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_PER_VENDOR);
   }, 0);
-  const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
+  const tax = Math.round(subtotal * TAX_RATE);
   return {
     subtotal: round(subtotal),
     shipping: round(shipping),
@@ -116,12 +116,12 @@ export async function applyCouponToTotals(totals: CartTotals, subtotal: number):
   if (!coupon || !coupon.active || coupon.usedCount >= coupon.usageLimit) return totals;
   if (coupon.expiresAt && coupon.expiresAt < new Date()) return totals;
   if (subtotal < coupon.minAmount) return { ...totals, coupon: { code, amount: 0 } };
-  const amount = coupon.type === "PERCENT" ? round((subtotal * coupon.value) / 100) : Math.min(coupon.value, subtotal);
+  const amount = coupon.type === "PERCENT" ? Math.round((subtotal * coupon.value) / 100) : Math.min(coupon.value, subtotal);
   return { ...totals, discount: amount, total: round(totals.total - amount), coupon: { code, amount } };
 }
 
 function round(n: number) {
-  return Math.round(n * 100) / 100;
+  return Math.round(n);
 }
 
 export const SHIPPING_INFO = { SHIPPING_PER_VENDOR, FREE_SHIPPING_FROM, TAX_RATE };

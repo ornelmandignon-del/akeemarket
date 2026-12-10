@@ -110,7 +110,7 @@ export async function requestPayoutAction(formData: FormData) {
   const wallet = await prisma.wallet.findUnique({ where: { vendorId: vendor.id } });
   if (!wallet || amount <= 0 || amount > wallet.balance) redirect("/vendor/wallet?error=montant");
   await prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: amount }, pending: { increment: amount } } });
-  await prisma.transaction.create({ data: { walletId: wallet.id, type: "PAYOUT", amount: -amount, status: "PENDING", label: `Demande de retrait — ${vendor.shopName}` } });
+  await prisma.transaction.create({ data: { walletId: wallet.id, type: "PAYOUT", amount: -amount, status: "REQUESTED", label: `Demande de retrait — ${vendor.shopName}` } });
   await audit("PAYOUT_REQUESTED", "Wallet", session.id, wallet.id, String(amount));
   revalidatePath("/vendor/wallet");
   redirect("/vendor/wallet?payout=ok");

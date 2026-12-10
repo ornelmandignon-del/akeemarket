@@ -11,6 +11,7 @@ let closeUnpaidOrder: (orderId: string, status?: "CANCELLED" | "REFUNDED") => Pr
 let takeStock: (tx: any, productId: string, qty: number) => Promise<boolean>;
 let takeVariantStock: (tx: any, variantId: string, qty: number) => Promise<boolean>;
 let expireUnpaidOrders: (olderThanHours?: number) => Promise<{ checked: number; cancelled: number }>;
+let updatePayoutStatus: (txId: string, status: string) => Promise<boolean>;
 
 type Fixture = Awaited<ReturnType<typeof makeOrder>>;
 let categoryId = "";
@@ -39,7 +40,7 @@ async function makeOrder(options: { withCoupon?: boolean; withTicket?: boolean }
       name: "Produit Test",
       slug: `produit-test-${seq}`,
       description: "Pour les tests.",
-      price: 100,
+      price: 10000,
       stock: 8,
       sold: 5,
       status: "ACTIVE",
@@ -53,17 +54,17 @@ async function makeOrder(options: { withCoupon?: boolean; withTicket?: boolean }
       number: `AK-TEST-${seq}`,
       userId: user.id,
       status: "PENDING",
-      subtotal: 200,
+      subtotal: 20000,
       shipping: 0,
       tax: 0,
       discount: 0,
-      total: 200,
+      total: 20000,
       paymentMethod: "CARD",
       paymentStatus: "PENDING",
       couponCode: coupon?.code ?? null,
       shippingAddress: JSON.stringify({ fullName: "Client Test", line1: "1 rue", city: "Paris", postalCode: "75001", country: "France" }),
       items: {
-        create: [{ productId: product.id, vendorId: vendor.id, productName: product.name, qty: 2, price: 100, commission: 20 }],
+        create: [{ productId: product.id, vendorId: vendor.id, productName: product.name, qty: 2, price: 10000, commission: 2000 }],
       },
     },
   });
@@ -119,6 +120,8 @@ before(async () => {
   takeStock = stock.takeStock;
   takeVariantStock = stock.takeVariantStock;
   expireUnpaidOrders = orders.expireUnpaidOrders;
+  const payouts = await import("../src/lib/payouts");
+  updatePayoutStatus = payouts.updatePayoutStatus;
 
   const category = await prisma.category.create({ data: { name: "Test", slug: `test-category-${Date.now()}`, position: 0 } });
   categoryId = category.id;
@@ -138,13 +141,13 @@ test("le paiement crédite le portefeuille une seule fois, même en cas de doubl
   assert.equal(await settleOrderPayment(fixture.order.id), false);
 
   const s = await state(fixture);
-  assert.equal(s.wallet?.balance, 180);
+  assert.equal(s.wallet?.balance, 18000);
   assert.equal(s.order?.paymentStatus, "PAID");
   assert.equal(s.order?.status, "PAID");
   assert.equal(s.order?.items[0].status, "PAID");
   assert.equal(s.transactions.length, 1);
   assert.equal(s.transactions[0].type, "SALE");
-  assert.equal(s.transactions[0].amount, 180);
+  assert.equal(s.transactions[0].amount, 18000);
   assert.equal(s.notifications.filter((n) => n.title.startsWith("Paiement confirmé")).length, 1);
   assert.equal(s.notifications.filter((n) => n.title.startsWith("Paiement reçu")).length, 1);
 });
@@ -171,7 +174,7 @@ test("le remboursement débite le portefeuille, remet le stock et ferme la deman
   assert.equal(s.order?.paymentStatus, "REFUNDED");
   assert.equal(s.order?.status, "REFUNDED");
   assert.equal(s.wallet?.balance, 0);
-  assert.deepEqual(s.transactions.map((t) => [t.type, t.amount]), [["SALE", 180], ["REFUND", -180]]);
+  assert.deepEqual(s.transactions.map((t) => [t.type, t.amount]), [["SALE", 18000], ["REFUND", -18000]]);
   assert.equal(s.product?.stock, 8);
   assert.equal(s.product?.sold, 5);
   assert.equal(s.coupon?.usedCount, 0);
@@ -234,8 +237,8 @@ test("chaque vendeur est crédité de son net, selon sa commission", async () =>
     data: { email: `split-client-${stamp}@test.local`, password: "hash", name: "Client Split", role: "CLIENT", verified: true, referralCode: `SC${stamp}` },
   });
   const shops = [
-    { name: "A", commission: 10, itemCommission: 10 },
-    { name: "B", commission: 25, itemCommission: 25 },
+    { name: "A", commission: 10, itemCommission: 1000 },
+    { name: "B", commission: 25, itemCommission: 2500 },
   ];
   const created: { vendorId: string; walletId: string; productId: string; userId: string }[] = [];
 
@@ -250,10 +253,10 @@ test("chaque vendeur est crédité de son net, selon sa commission", async () =>
       });
       const wallet = await prisma.wallet.create({ data: { vendorId: vendor.id, balance: 0 } });
       const product = await prisma.product.create({
-        data: { vendorId: vendor.id, categoryId, name: `Produit ${shop.name}`, slug: `split-product-${shop.name}-${stamp}`, description: "x", price: 100, stock: 5, sold: 0, status: "ACTIVE" },
+        data: { vendorId: vendor.id, categoryId, name: `Produit ${shop.name}`, slug: `split-product-${shop.name}-${stamp}`, description: "x", price: 10000, stock: 5, sold: 0, status: "ACTIVE" },
       });
       created.push({ vendorId: vendor.id, walletId: wallet.id, productId: product.id, userId: user.id });
-      lines.push({ productId: product.id, vendorId: vendor.id, productName: product.name, qty: 1, price: 100, commission: shop.itemCommission });
+      lines.push({ productId: product.id, vendorId: vendor.id, productName: product.name, qty: 1, price: 10000, commission: shop.itemCommission });
     }
 
     const order = await prisma.order.create({
@@ -261,11 +264,11 @@ test("chaque vendeur est crédité de son net, selon sa commission", async () =>
         number: `AK-SPLIT-${stamp}`,
         userId: client.id,
         status: "PENDING",
-        subtotal: 200,
+        subtotal: 20000,
         shipping: 0,
         tax: 0,
         discount: 0,
-        total: 200,
+        total: 20000,
         paymentMethod: "CARD",
         paymentStatus: "PENDING",
         shippingAddress: JSON.stringify({ fullName: "Client Split", line1: "1 rue", city: "Paris", postalCode: "75001", country: "France" }),
@@ -275,7 +278,7 @@ test("chaque vendeur est crédité de son net, selon sa commission", async () =>
 
     assert.equal(await settleOrderPayment(order.id), true);
     const wallets = await Promise.all(created.map((shop) => prisma.wallet.findUnique({ where: { id: shop.walletId } })));
-    assert.deepEqual(wallets.map((wallet) => wallet?.balance), [90, 75]);
+    assert.deepEqual(wallets.map((wallet) => wallet?.balance), [9000, 7500]);
 
     assert.equal(await refundOrderPayment(order.id), true);
     const after = await Promise.all(created.map((shop) => prisma.wallet.findUnique({ where: { id: shop.walletId } })));
@@ -310,7 +313,7 @@ test("un paiement après remboursement ne recrédite pas le vendeur", async () =
 
   const s = await state(fixture);
   assert.equal(s.wallet?.balance, 0);
-  assert.deepEqual(s.transactions.map((t) => [t.type, t.amount]), [["SALE", 180], ["REFUND", -180]]);
+  assert.deepEqual(s.transactions.map((t) => [t.type, t.amount]), [["SALE", 18000], ["REFUND", -18000]]);
   assert.equal(s.notifications.filter((n) => n.title.startsWith("Paiement confirmé")).length, 1);
   assert.equal(s.notifications.filter((n) => n.title.startsWith("Remboursement confirmé")).length, 1);
 });
@@ -334,7 +337,7 @@ test("une taille prise au checkout sort du stock de la variante, et y revient au
   const fixture = await makeOrder();
   current = fixture;
   const variant = await prisma.variant.create({
-    data: { productId: fixture.product.id, name: "Taille", value: "M", price: 100, stock: 3 },
+    data: { productId: fixture.product.id, name: "Taille", value: "M", price: 10000, stock: 3 },
   });
   await prisma.orderItem.updateMany({ where: { orderId: fixture.order.id }, data: { variantId: variant.id } });
 
@@ -465,4 +468,63 @@ test("une commande non payée n'est pas remboursée et ne touche à rien", async
   assert.equal(s.transactions.length, 0);
   assert.equal(s.product?.stock, 6);
   assert.equal(s.notifications.length, 0);
+});
+
+test("cycle de vie d'un retrait : demandé, validé, payé, rejeté", async () => {
+  const stamp = Date.now();
+  const user = await prisma.user.create({
+    data: { email: `payout-${stamp}@test.local`, password: "hash", name: "Vendeur Payout", role: "VENDEUR", verified: true, referralCode: `PO${stamp}` },
+  });
+  const vendor = await prisma.vendor.create({
+    data: { userId: user.id, shopName: `Boutique Payout ${stamp}`, slug: `boutique-payout-${stamp}`, status: "APPROVED", commission: 10 },
+  });
+  const wallet = await prisma.wallet.create({ data: { vendorId: vendor.id, balance: 0, pending: 1000 } });
+  const tx = await prisma.transaction.create({
+    data: { walletId: wallet.id, type: "PAYOUT", amount: -1000, status: "REQUESTED", label: "Demande de retrait — test" },
+  });
+
+  // REQUESTED -> VALIDATED : le pending reste, le solde ne change pas.
+  assert.equal(await updatePayoutStatus(tx.id, "VALIDATED"), true);
+  let w = await prisma.wallet.findUnique({ where: { id: wallet.id } });
+  assert.equal(w?.balance, 0);
+  assert.equal(w?.pending, 1000);
+  let t = await prisma.transaction.findUnique({ where: { id: tx.id } });
+  assert.equal(t?.status, "VALIDATED");
+
+  // VALIDATED -> PAID : le pending est décrémenté.
+  assert.equal(await updatePayoutStatus(tx.id, "PAID"), true);
+  w = await prisma.wallet.findUnique({ where: { id: wallet.id } });
+  assert.equal(w?.balance, 0);
+  assert.equal(w?.pending, 0);
+  t = await prisma.transaction.findUnique({ where: { id: tx.id } });
+  assert.equal(t?.status, "PAID");
+
+  // Idempotence : repayer ne change rien.
+  assert.equal(await updatePayoutStatus(tx.id, "PAID"), true);
+  w = await prisma.wallet.findUnique({ where: { id: wallet.id } });
+  assert.equal(w?.pending, 0);
+
+  // Transition arrière refusée.
+  assert.equal(await updatePayoutStatus(tx.id, "VALIDATED"), false);
+
+  // Cas rejeté : une nouvelle demande rembourse le solde.
+  const tx2 = await prisma.transaction.create({
+    data: { walletId: wallet.id, type: "PAYOUT", amount: -500, status: "REQUESTED", label: "Demande de retrait — test2" },
+  });
+  // simule le débit initial comme requestPayout (solde suffisant)
+  await prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: 500 } } });
+  await prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: 500 }, pending: { increment: 500 } } });
+
+  assert.equal(await updatePayoutStatus(tx2.id, "REJECTED"), true);
+  w = await prisma.wallet.findUnique({ where: { id: wallet.id } });
+  assert.equal(w?.balance, 500);
+  assert.equal(w?.pending, 0);
+  t = await prisma.transaction.findUnique({ where: { id: tx2.id } });
+  assert.equal(t?.status, "REJECTED");
+
+  // Nettoyage.
+  await prisma.transaction.deleteMany({ where: { walletId: wallet.id } });
+  await prisma.wallet.delete({ where: { id: wallet.id } });
+  await prisma.vendor.delete({ where: { id: vendor.id } });
+  await prisma.user.delete({ where: { id: user.id } });
 });

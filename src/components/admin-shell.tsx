@@ -1,4 +1,4 @@
-import { BarChart3, Globe, LifeBuoy, LayoutGrid, ListChecks, Package, Percent, ScrollText, Settings, ShoppingBag, Store, Users } from "lucide-react";
+import { BarChart3, Globe, LifeBuoy, LayoutGrid, ListChecks, Package, Percent, ScrollText, Settings, ShoppingBag, Store, Users, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { DashboardShell, type NavItem } from "@/components/dashboard/shell";
 
@@ -8,6 +8,7 @@ const nav: NavItem[] = [
   { href: "/admin/vendors", label: "Vendeurs & KYC", icon: <Store className="h-4 w-4" /> },
   { href: "/admin/products", label: "Modération produits", icon: <Package className="h-4 w-4" /> },
   { href: "/admin/orders", label: "Commandes", icon: <ShoppingBag className="h-4 w-4" /> },
+  { href: "/admin/payouts", label: "Retraits vendeurs", icon: <Wallet className="h-4 w-4" /> },
   { href: "/admin/categories", label: "Catégories", icon: <LayoutGrid className="h-4 w-4" /> },
   { href: "/admin/coupons", label: "Codes promo", icon: <Percent className="h-4 w-4" /> },
   { href: "/admin/support", label: "Support", icon: <LifeBuoy className="h-4 w-4" /> },

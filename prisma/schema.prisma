@@ -125,8 +125,8 @@ model Product {
   slug             String   @unique
   description      String
   shortDescription String?
-  price            Float
-  comparePrice     Float?
+  price            Int
+  comparePrice     Int?
   stock            Int      @default(0)
   images           String   @default("[]") // JSON string array
   brand            String?
@@ -158,7 +158,7 @@ model Variant {
   productId String
   name      String
   value     String
-  price     Float?
+  price     Int?
   stock     Int    @default(0)
   sku       String?
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -170,11 +170,11 @@ model Order {
   number          String   @unique
   userId          String
   status          String   @default("PENDING") // PENDING | PAID | PREPARING | SHIPPED | DELIVERED | CANCELLED | REFUNDED
-  subtotal        Float
-  shipping        Float    @default(0)
-  tax             Float    @default(0)
-  discount        Float    @default(0)
-  total           Float
+  subtotal        Int
+  shipping        Int    @default(0)
+  tax             Int    @default(0)
+  discount        Int    @default(0)
+  total           Int
   currency        String   @default("EUR")
   shippingAddress String   // JSON
   paymentMethod   String   @default("CARD") // CARD | PAYPAL | COD | TRANSFER
@@ -203,8 +203,8 @@ model OrderItem {
   productName  String
   productImage String?
   qty          Int
-  price        Float
-  commission   Float  @default(0)
+  price        Int
+  commission   Int  @default(0)
   status       String @default("PENDING")
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -248,8 +248,8 @@ model Coupon {
   id        String    @id @default(cuid())
   code      String    @unique
   type      String    @default("PERCENT") // PERCENT | FIXED
-  value     Float
-  minAmount Float     @default(0)
+  value     Int
+  minAmount Int     @default(0)
   expiresAt DateTime?
   usageLimit Int      @default(100)
   usedCount Int       @default(0)
@@ -261,8 +261,8 @@ model Coupon {
 model Wallet {
   id        String  @id @default(cuid())
   vendorId  String  @unique
-  balance   Float   @default(0)
-  pending   Float   @default(0)
+  balance   Int   @default(0)
+  pending   Int   @default(0)
   currency  String  @default("EUR")
   vendor    Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   transactions Transaction[]
@@ -273,7 +273,7 @@ model Transaction {
   walletId  String
   orderId   String?
   type      String   // SALE | COMMISSION | PAYOUT | REFUND | ADJUSTMENT
-  amount    Float
+  amount    Int
   status    String   @default("COMPLETED") // PENDING | COMPLETED | FAILED
   label     String
   createdAt DateTime @default(now())

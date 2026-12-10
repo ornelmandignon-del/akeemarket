@@ -314,8 +314,8 @@ async function main() {
         slug: p.slug,
         description: p.desc,
         shortDescription: p.desc.slice(0, 90) + "…",
-        price: p.price,
-        comparePrice: p.compare,
+        price: Math.round(p.price * 100),
+        comparePrice: p.compare ? Math.round(p.compare * 100) : null,
         stock: p.stock,
         images: JSON.stringify([shots[p.slug] ?? img(p.slug), ...(gallery[p.slug] ?? [])]),
         brand: p.brand,
@@ -329,11 +329,11 @@ async function main() {
         seoDescription: p.desc.slice(0, 150),
         createdAt: new Date(Date.now() - (i % 20) * 86400000),
         variants: p.variants
-          ? { create: p.variants.map(([name, value, delta], idx) => ({ name, value, price: p.price + delta, stock: 6, sku: `${p.slug}-${idx}` })) }
+          ? { create: p.variants.map(([name, value, delta], idx) => ({ name, value, price: Math.round((p.price + delta) * 100), stock: 6, sku: `${p.slug}-${idx}` })) }
           : undefined,
       },
     });
-    createdProducts.push({ id: product.id, vendorId: vendor.id, price: p.price, name: p.name });
+    createdProducts.push({ id: product.id, vendorId: vendor.id, price: Math.round(p.price * 100), name: p.name });
   }
 
   // Reviews (helpful demo content)
@@ -370,17 +370,17 @@ async function main() {
   for (const [i, o] of orderSpecs.entries()) {
     const picks = [createdProducts[i * 3 % 22], createdProducts[(i * 3 + 7) % 22]];
     const subtotal = picks.reduce((s, p, idx) => s + p.price * (idx + 1), 0);
-    const shipping = 4.9;
-    const tax = Math.round(subtotal * 0.2 * 100) / 100;
+    const shipping = 490;
+    const tax = Math.round(subtotal * 0.2);
     const order = await prisma.order.create({
       data: {
         number: `AK-2026-${1000 + i}`,
         userId: client.id,
         status: o.status,
-        subtotal: Math.round(subtotal * 100) / 100,
+        subtotal,
         shipping,
         tax,
-        total: Math.round((subtotal + shipping + tax) * 100) / 100,
+        total: subtotal + shipping + tax,
         shippingAddress: JSON.stringify({ fullName: "Koffi Mensah", line1: "12 rue de la Paix", city: "Paris", postalCode: "75002", country: "France", phone: "+33 6 12 34 56 78" }),
         paymentMethod: i === 2 ? "COD" : "CARD",
         paymentStatus: o.paymentStatus,
@@ -397,7 +397,7 @@ async function main() {
               productImage: img(p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")),
               qty: idx + 1,
               price: p.price,
-              commission: Math.round(p.price * (idx + 1) * vendor.commission) / 100,
+              commission: Math.round(p.price * (idx + 1) * vendor.commission / 100),
               status: o.status === "DELIVERED" ? "DELIVERED" : o.status,
             };
           }),
@@ -423,17 +423,17 @@ async function main() {
   // Make demo vendor wallet look healthy
   const mainWallet = await prisma.wallet.findUnique({ where: { vendorId: vendors[0].id } });
   if (mainWallet) {
-    await prisma.wallet.update({ where: { id: mainWallet.id }, data: { balance: 2480.5, pending: 320 } });
+    await prisma.wallet.update({ where: { id: mainWallet.id }, data: { balance: 248050, pending: 32000 } });
     await prisma.transaction.create({
-      data: { walletId: mainWallet.id, type: "SALE", amount: 1840, label: "Ventes octobre — historique importé" },
+      data: { walletId: mainWallet.id, type: "SALE", amount: 184000, label: "Ventes octobre — historique importé" },
     });
   }
 
   await prisma.coupon.createMany({
     data: [
-      { code: "BIENVENUE10", type: "PERCENT", value: 10, minAmount: 30, usageLimit: 500, usedCount: 42 },
-      { code: "AKEE20", type: "FIXED", value: 20, minAmount: 150, usageLimit: 100, usedCount: 12 },
-      { code: "FLASH15", type: "PERCENT", value: 15, minAmount: 50, usageLimit: 200, usedCount: 7, expiresAt: new Date(Date.now() + 5 * 86400000) },
+      { code: "BIENVENUE10", type: "PERCENT", value: 10, minAmount: 3000, usageLimit: 500, usedCount: 42 },
+      { code: "AKEE20", type: "FIXED", value: 2000, minAmount: 15000, usageLimit: 100, usedCount: 12 },
+      { code: "FLASH15", type: "PERCENT", value: 15, minAmount: 5000, usageLimit: 200, usedCount: 7, expiresAt: new Date(Date.now() + 5 * 86400000) },
     ],
   });
 

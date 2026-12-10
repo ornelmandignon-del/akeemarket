@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, audit } from "@/lib/auth";
 import { ORDER_STATUS_LABELS, slugify } from "@/lib/utils";
 import { closeUnpaidOrder, refundOrderPayment, settleOrderPayment } from "@/lib/orders";
+import { updatePayoutStatus } from "@/lib/payouts";
 import { sendOrderShippedEmail } from "@/lib/mail";
 
 async function admin() {
@@ -179,4 +180,15 @@ export async function closeTicketAction(formData: FormData) {
   await audit("TICKET_CLOSED", "Ticket", me.id, id);
   revalidatePath("/admin/support");
   redirect("/admin/support?saved=1");
+}
+export async function updatePayoutStatusAction(formData: FormData) {
+  const me = await admin();
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "REQUESTED");
+  const ok = await updatePayoutStatus(id, status);
+  if (!ok) redirect("/admin/payouts?error=statut");
+  await audit("PAYOUT_STATUS", "Transaction", me.id, id, status);
+  revalidatePath("/admin/payouts");
+  revalidatePath("/vendor/wallet");
+  redirect("/admin/payouts?saved=1");
 }

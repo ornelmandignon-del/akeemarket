@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatPrice(value: number, currency = "EUR", locale = "fr-FR") {
-  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(value / 100);
 }
 
 export function parseImages(images: string | null | undefined): string[] {
@@ -62,12 +62,14 @@ export const STATUS_STYLES: Record<string, string> = {
   DELIVERED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   CANCELLED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   REFUNDED: "bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300",
+  REQUESTED: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+  VALIDATED: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
+  REJECTED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   ACTIVE: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   APPROVED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   VERIFIED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   SUBMITTED: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
   DRAFT: "bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300",
-  REJECTED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   SUSPENDED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   BANNED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   OPEN: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
@@ -113,6 +115,9 @@ export const STATUS_LABELS: Record<string, string> = {
   CLOSED: "Fermé",
   COMPLETED: "Terminé",
   FAILED: "Échoué",
+  REQUESTED: "Demandé",
+  VALIDATED: "Validé",
+  PAID: "Payé",
 };
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
