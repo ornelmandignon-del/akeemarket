@@ -12,16 +12,17 @@ import { ThemeToggle } from "./theme-toggle";
 import { LocaleSwitcher } from "./locale-switcher";
 import { logoutAction } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
+import { dict } from "@/lib/i18n-dict";
 import type { SessionUser } from "@/lib/auth";
 
 type Cat = { name: string; slug: string; children: { name: string; slug: string }[] };
 
 const navLinks = [
-  { href: "/", label: "Accueil" },
-  { href: "/products", label: "Catalogue" },
-  { href: "/categories", label: "Catégories", mega: true },
-  { href: "/products?promo=1", label: "Promos" },
-  { href: "/vendors", label: "Vendeurs" },
+  { href: "/", key: "nav.home" },
+  { href: "/products", key: "nav.catalog" },
+  { href: "/categories", key: "nav.categories", mega: true },
+  { href: "/products?promo=1", key: "home.promos" },
+  { href: "/vendors", key: "nav.vendors" },
 ];
 
 export function Header({
@@ -37,6 +38,7 @@ export function Header({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const tr = (key: string) => (dict as any)[locale]?.[key] ?? (dict as any).fr?.[key] ?? key;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -86,10 +88,10 @@ export function Header({
           </p>
           <div className="flex items-center gap-4">
             <Link href="/help" className="flex items-center gap-1 hover:text-ink dark:hover:text-white">
-              <HelpCircle className="h-3.5 w-3.5" /> Aide
+              <HelpCircle className="h-3.5 w-3.5" /> {tr("nav.help")}
             </Link>
             <Link href="/become-a-seller" className="hidden items-center gap-1 hover:text-ink xl:flex dark:hover:text-white">
-              <Store className="h-3.5 w-3.5" /> Devenir vendeur
+              <Store className="h-3.5 w-3.5" /> {tr("nav.becomeSeller")}
             </Link>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <span className="font-medium">EUR €</span>
@@ -131,7 +133,7 @@ export function Header({
                         : "font-medium text-slate-600 hover:text-ink dark:text-slate-300 dark:hover:text-white"
                     )}
                   >
-                    {l.label}
+                    {tr(l.key)}
                     <ChevronDown className={cn("h-3.5 w-3.5 transition", catsOpen && "rotate-180")} />
                   </button>
                   {catsOpen && (
@@ -182,8 +184,8 @@ export function Header({
                       ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-200"
                       : "font-medium text-slate-600 hover:text-ink dark:text-slate-300 dark:hover:text-white"
                   )}
-                >
-                  {l.label}
+                                >
+                {tr(l.key)}
                 </Link>
               )
             )}
@@ -196,7 +198,7 @@ export function Header({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               type="search"
-              placeholder="Rechercher un produit…"
+              placeholder={tr("search.placeholder")}
               aria-label="Rechercher"
               className="h-10 w-full rounded-full border border-transparent bg-slate-100 pl-10 pr-4 text-[13px] text-ink outline-none transition placeholder:text-slate-400 focus:border-slate-300 focus:bg-white dark:bg-slate-900 dark:text-slate-100"
             />
@@ -210,7 +212,7 @@ export function Header({
                 className="flex items-center gap-1.5 rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-expanded={accountOpen}
                 aria-haspopup="menu"
-                aria-label="Mon compte"
+                aria-label={tr("header.account")}
               >
                 {session ? (
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
@@ -283,7 +285,7 @@ export function Header({
             <Link
               href="/cart"
               className="relative rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              aria-label={`Panier, ${count} article(s)`}
+              aria-label={`${tr("header.cart")}, ${count}`}
             >
               <ShoppingBag className="h-[21px] w-[21px]" strokeWidth={1.7} />
               <span className="absolute -right-0.5 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
@@ -298,7 +300,7 @@ export function Header({
       {mobileOpen && (
         <div className="border-b border-slate-200 bg-white px-4 pb-5 pt-3 lg:hidden dark:border-slate-800 dark:bg-slate-950">
           <form onSubmit={submitSearch} className="mb-3 flex gap-2">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" aria-label="Rechercher" className="input" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("search.placeholder")} aria-label="Rechercher" className="input" />
             <button className="btn-dark" type="submit">
               <Search className="h-4 w-4" />
             </button>
@@ -306,7 +308,7 @@ export function Header({
           <nav className="grid gap-1">
             {navLinks.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
-                {l.label}
+                {tr(l.key)}
               </Link>
             ))}
             {categories.map((c) => (
