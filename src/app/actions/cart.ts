@@ -177,7 +177,8 @@ export async function checkoutAction(formData: FormData) {
       data: { userId: session.id, type: "ORDER", title: `Commande ${order.number} enregistrée`, content: "En attente de paiement.", link: `/account/orders/${order.id}` },
     });
   }
-  await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total) } } });
+  // 1 point per euro spent: order.total is in cents, so divide by 100 first.
+  await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total / 100) } } });
 
   (await cookies()).delete(CART_COOKIE);
   (await cookies()).delete(COUPON_COOKIE);

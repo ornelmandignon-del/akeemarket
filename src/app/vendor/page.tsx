@@ -19,7 +19,8 @@ export default async function VendorDashboard() {
     prisma.review.findMany({ where: { product: { vendorId: vendor.id } }, orderBy: { createdAt: "desc" }, take: 3, include: { user: true } }),
   ]);
 
-  const revenue = items.filter((i) => i.order.paymentStatus === "PAID").reduce((s, i) => s + i.price * i.qty, 0);
+  // Net of commission: what the wallet is actually credited (price * qty - commission).
+  const revenue = items.filter((i) => i.order.paymentStatus === "PAID").reduce((s, i) => s + i.price * i.qty - i.commission, 0);
   const ordersCount = new Set(items.map((i) => i.orderId)).size;
   const views = products.reduce((s, p) => s + p.views, 0);
   const conversion = views > 0 ? ((ordersCount / views) * 100).toFixed(1) : "0.0";
@@ -29,10 +30,13 @@ export default async function VendorDashboard() {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const key = d.toISOString().slice(0, 10);
-    const dayItems = items.filter((it) => it.order.createdAt.toISOString().slice(0, 10) === key);
+    const dayItems = items.filter(
+      (it) => it.order.createdAt.toISOString().slice(0, 10) === key && it.order.paymentStatus === "PAID",
+    );
     return {
       label: d.toLocaleDateString("fr-FR", { weekday: "short" }),
-      revenue: dayItems.reduce((s, it) => s + it.price * it.qty, 0),
+      // Same basis as the revenue card: paid lines, net of commission.
+      revenue: dayItems.reduce((s, it) => s + it.price * it.qty - it.commission, 0),
       orders: new Set(dayItems.map((x) => x.orderId)).size,
     };
   });
@@ -63,7 +67,7 @@ export default async function VendorDashboard() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className="card p-4">
-          <h2 className="font-heading text-sm font-bold">Revenus des 7 derniers jours</h2>
+          <h2 className="font-heading text-sm font-bold">Revenus des 7 derniers jours (net commission)</h2>
           <RevenueChart data={days} />
         </section>
         <section className="card p-4">

@@ -118,7 +118,23 @@ export async function applyCouponToTotals(totals: CartTotals, subtotal: number):
   if (coupon.expiresAt && coupon.expiresAt < new Date()) return totals;
   if (subtotal < coupon.minAmount) return { ...totals, coupon: { code, amount: 0 } };
   const amount = coupon.type === "PERCENT" ? Math.round((subtotal * coupon.value) / 100) : Math.min(coupon.value, subtotal);
-  return { ...totals, discount: amount, total: round(totals.total - amount), coupon: { code, amount } };
+  return withDiscount(totals, amount, code);
+}
+
+/**
+ * The discount comes off the goods before VAT: the tax drops with the discount,
+ * so cart, checkout and invoice all show the same taxable base.
+ */
+function withDiscount(totals: CartTotals, amount: number, code: string): CartTotals {
+  const taxable = Math.max(0, totals.subtotal - amount);
+  const tax = Math.round(taxable * TAX_RATE);
+  return {
+    ...totals,
+    tax,
+    discount: amount,
+    total: round(taxable + totals.shipping + tax),
+    coupon: { code, amount },
+  };
 }
 
 function round(n: number) {
