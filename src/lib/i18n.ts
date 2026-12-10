@@ -10,10 +10,10 @@ export const dict = _dict;
 type Dict = typeof dict.fr;
 export type TKey = keyof Dict;
 
-export function getLocale(): Locale {
-  const l = cookies().get("akee_locale")?.value;
+export async function getLocale(): Promise<Locale> {
+  const l = (await cookies()).get("akee_locale")?.value;
   if (l && (dict as any)[l]) return l as Locale;
-  const accept = headers().get("accept-language") ?? "";
+  const accept = (await headers()).get("accept-language") ?? "";
   const first = accept.split(",")[0]?.split(";")[0]?.trim().toLowerCase().slice(0, 2) ?? "";
   if ((dict as any)[first]) return first as Locale;
   return "fr";
@@ -24,7 +24,7 @@ export function t(locale: Locale, key: TKey): string {
 }
 
 export async function getT() {
-  const locale = getLocale();
+  const locale = await getLocale();
   const tr = (key: TKey) => t(locale, key);
   return { locale, tr };
 }

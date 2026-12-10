@@ -8,7 +8,10 @@ import { LogoMark } from "@/components/logo";
 
 export const metadata = { title: "Inscription" };
 
-export default async function RegisterPage({ searchParams }: { searchParams: { error?: string; next?: string; vendeur?: string } }) {
+export default async function RegisterPage(
+  props: { searchParams: Promise<{ error?: string; next?: string; vendeur?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   if (await getSession()) redirect("/");
   const vendor = searchParams.vendeur === "1";

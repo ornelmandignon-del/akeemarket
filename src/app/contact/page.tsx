@@ -5,7 +5,8 @@ import { Alert, Breadcrumbs } from "@/components/ui";
 
 export const metadata = { title: "Contact" };
 
-export default async function ContactPage({ searchParams }: { searchParams: { sent?: string } }) {
+export default async function ContactPage(props: { searchParams: Promise<{ sent?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await getSession();
   return (
     <div className="container-page py-8">

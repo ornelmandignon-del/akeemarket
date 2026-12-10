@@ -6,7 +6,10 @@ import { saveCategoryAction, deleteCategoryAction } from "@/app/actions/admin";
 
 export const metadata = { title: "Catégories" };
 
-export default async function AdminCategoriesPage({ searchParams }: { searchParams: { edit?: string; saved?: string; error?: string } }) {
+export default async function AdminCategoriesPage(
+  props: { searchParams: Promise<{ edit?: string; saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const categories = await prisma.category.findMany({ include: { _count: { select: { products: true, children: true } } }, orderBy: [{ parentId: "asc" }, { position: "asc" }] });
   const roots = categories.filter((c) => !c.parentId);
   const editing = searchParams.edit ? categories.find((c) => c.id === searchParams.edit) : null;

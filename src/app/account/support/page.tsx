@@ -9,7 +9,8 @@ import { dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Support" };
 
-export default async function SupportPage({ searchParams }: { searchParams: { sent?: string } }) {
+export default async function SupportPage(props: { searchParams: Promise<{ sent?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireUser(undefined, "/account/support");
   const tickets = await prisma.ticket.findMany({ where: { userId: session.id }, orderBy: { createdAt: "desc" } });
 

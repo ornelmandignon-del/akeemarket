@@ -5,7 +5,8 @@ import { saveSettingsAction } from "@/app/actions/admin";
 
 export const metadata = { title: "Paramètres" };
 
-export default async function AdminSettingsPage({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function AdminSettingsPage(props: { searchParams: Promise<{ saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const rows = await prisma.setting.findMany();
   const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
 

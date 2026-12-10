@@ -7,7 +7,8 @@ import { formatPrice } from "@/lib/utils";
 
 export const metadata = { title: "Vendeurs" };
 
-export default async function AdminVendorsPage({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function AdminVendorsPage(props: { searchParams: Promise<{ saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const vendors = await prisma.vendor.findMany({
     include: { user: true, _count: { select: { products: true, orderItems: true } }, wallet: true },
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],

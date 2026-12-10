@@ -8,7 +8,10 @@ export const metadata = { title: "Commandes vendeur" };
 
 const NEXT_STATUS = ["PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"];
 
-export default async function VendorOrdersPage({ searchParams }: { searchParams: { saved?: string; status?: string; error?: string } }) {
+export default async function VendorOrdersPage(
+  props: { searchParams: Promise<{ saved?: string; status?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { vendor } = await getVendorContext();
   const items = await prisma.orderItem.findMany({
     where: { vendorId: vendor.id, ...(searchParams.status ? { status: searchParams.status } : {}) },

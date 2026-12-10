@@ -4,7 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { VendorShell, getVendorContext } from "@/components/vendor-shell";
 import { ProductForm } from "@/components/product-form";
 
-export default async function EditProductPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; error?: string } }) {
+export default async function EditProductPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { vendor } = await getVendorContext();
   const product = await prisma.product.findFirst({ where: { id: params.id, vendorId: vendor.id } });
   if (!product) notFound();

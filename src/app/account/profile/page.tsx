@@ -8,7 +8,8 @@ import { updateProfileAction } from "@/app/actions/account";
 
 export const metadata = { title: "Mon profil" };
 
-export default async function ProfilePage({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function ProfilePage(props: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireUser(undefined, "/account/profile");
   const user = await prisma.user.findUnique({ where: { id: session.id } });
 

@@ -16,7 +16,8 @@ const FILTERS = [
   { key: "DELIVERED", label: "Livrées" },
 ];
 
-export default async function OrdersPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function OrdersPage(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireUser(undefined, "/account/orders");
   const orders = await prisma.order.findMany({
     where: { userId: session.id, ...(searchParams.status ? { status: searchParams.status } : {}) },

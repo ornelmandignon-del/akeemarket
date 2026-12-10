@@ -5,7 +5,8 @@ import { updateShopAction } from "@/app/actions/vendor";
 
 export const metadata = { title: "Ma boutique" };
 
-export default async function VendorSettingsPage({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function VendorSettingsPage(props: { searchParams: Promise<{ saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const { vendor } = await getVendorContext();
 
   return (

@@ -7,7 +7,8 @@ import { addAddressAction, deleteAddressAction, setDefaultAddressAction } from "
 
 export const metadata = { title: "Mes adresses" };
 
-export default async function AddressesPage({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function AddressesPage(props: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireUser(undefined, "/account/addresses");
   const addresses = await prisma.address.findMany({ where: { userId: session.id }, orderBy: { isDefault: "desc" } });
 

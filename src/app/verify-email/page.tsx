@@ -6,7 +6,10 @@ import { Alert } from "@/components/ui";
 
 export const metadata = { title: "Vérification email" };
 
-export default async function VerifyEmailPage({ searchParams }: { searchParams: { sent?: string; token?: string; verified?: string; required?: string } }) {
+export default async function VerifyEmailPage(
+  props: { searchParams: Promise<{ sent?: string; token?: string; verified?: string; required?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const session = await getSession();
 
   return (

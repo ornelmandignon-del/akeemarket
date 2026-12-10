@@ -6,7 +6,10 @@ import { formatPrice, dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Codes promo" };
 
-export default async function AdminCouponsPage({ searchParams }: { searchParams: { edit?: string; saved?: string; error?: string } }) {
+export default async function AdminCouponsPage(
+  props: { searchParams: Promise<{ edit?: string; saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: "desc" } });
   const editing = searchParams.edit ? coupons.find((c) => c.id === searchParams.edit) : null;
 

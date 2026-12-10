@@ -7,7 +7,8 @@ import { PrintButton } from "@/components/print-button";
 
 export const metadata = { title: "Facture" };
 
-export default async function InvoicePage({ params }: { params: { id: string } }) {
+export default async function InvoicePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requireUser(undefined, `/account/orders/${params.id}`);
   const order = await prisma.order.findFirst({ where: { id: params.id, userId: session.id }, include: { items: true, user: true } });
   if (!order) notFound();

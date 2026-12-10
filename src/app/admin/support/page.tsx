@@ -6,7 +6,8 @@ import { dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Support" };
 
-export default async function AdminSupportPage({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function AdminSupportPage(props: { searchParams: Promise<{ saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const tickets = await prisma.ticket.findMany({ include: { user: true }, orderBy: [{ status: "asc" }, { createdAt: "desc" }] });
 
   return (

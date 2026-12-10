@@ -28,11 +28,11 @@ export async function addToCartAction(formData: FormData) {
   const stock = variant ? variant.stock : product.stock;
   if (variant && stock <= 0) redirect(`${back}?error=stock`);
 
-  const cart = readCart();
+  const cart = await readCart();
   const line = cart.find((l) => l.productId === productId && (l.variantId ?? "") === (variantId ?? ""));
   if (line) line.qty = Math.min(MAX_QTY, stock, line.qty + qty);
   else cart.push({ productId, variantId, qty: Math.min(stock || 1, qty) });
-  writeCart(cart);
+  await writeCart(cart);
   revalidatePath("/", "layout");
   if (String(formData.get("mode") ?? "") === "buy") redirect("/checkout");
   redirect(`/cart?added=1`);
@@ -45,10 +45,10 @@ export async function updateQtyAction(formData: FormData) {
   const product = await prisma.product.findUnique({ where: { id: productId }, include: { variants: true } });
   const variant = variantId ? product?.variants.find((v) => v.id === variantId) : undefined;
   const available = variant ? variant.stock : (product?.stock ?? 0);
-  let cart = readCart();
+  let cart = await readCart();
   if (qty <= 0 || available <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
   else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty, available) } : l));
-  writeCart(cart);
+  await writeCart(cart);
   revalidatePath("/cart");
   revalidatePath("/checkout");
   redirect("/cart");
@@ -57,7 +57,7 @@ export async function updateQtyAction(formData: FormData) {
 export async function removeFromCartAction(formData: FormData) {
   const productId = String(formData.get("productId") ?? "");
   const variantId = String(formData.get("variantId") ?? "") || undefined;
-  writeCart(readCart().filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? ""))));
+  await writeCart((await readCart()).filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? ""))));
   revalidatePath("/cart");
   revalidatePath("/checkout");
   redirect("/cart");
@@ -70,12 +70,12 @@ export async function applyCouponAction(formData: FormData) {
   if (!coupon || !coupon.active || coupon.usedCount >= coupon.usageLimit || (coupon.expiresAt && coupon.expiresAt < new Date())) {
     redirect("/cart?coupon=invalid");
   }
-  cookies().set(COUPON_COOKIE, code, { path: "/", maxAge: 3600, sameSite: "lax" });
+  (await cookies()).set(COUPON_COOKIE, code, { path: "/", maxAge: 3600, sameSite: "lax" });
   redirect("/cart?coupon=ok");
 }
 
 export async function removeCouponAction() {
-  cookies().delete(COUPON_COOKIE);
+  (await cookies()).delete(COUPON_COOKIE);
   redirect("/cart");
 }
 
@@ -179,14 +179,14 @@ export async function checkoutAction(formData: FormData) {
   }
   await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total) } } });
 
-  cookies().delete(CART_COOKIE);
-  cookies().delete(COUPON_COOKIE);
+  (await cookies()).delete(CART_COOKIE);
+  (await cookies()).delete(COUPON_COOKIE);
   revalidatePath("/", "layout");
   redirect(`/checkout/success?order=${order.number}`);
 }
 
 export async function clearCartAction() {
-  const c = cookies().get(CART_COOKIE)?.value;
-  if (c) cookies().delete(CART_COOKIE);
+  const c = (await cookies()).get(CART_COOKIE)?.value;
+  if (c) (await cookies()).delete(CART_COOKIE);
   redirect("/cart");
 }

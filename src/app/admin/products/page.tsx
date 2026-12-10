@@ -7,7 +7,8 @@ import { formatPrice, parseImages } from "@/lib/utils";
 
 export const metadata = { title: "Modération produits" };
 
-export default async function AdminProductsPage({ searchParams }: { searchParams: { status?: string; saved?: string } }) {
+export default async function AdminProductsPage(props: { searchParams: Promise<{ status?: string; saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const products = await prisma.product.findMany({
     where: searchParams.status ? { status: searchParams.status } : {},
     include: { vendor: true, category: true },

@@ -9,7 +9,10 @@ import { LogoMark } from "@/components/logo";
 
 export const metadata = { title: "Connexion" };
 
-export default async function LoginPage({ searchParams }: { searchParams: { error?: string; next?: string; reset?: string } }) {
+export default async function LoginPage(
+  props: { searchParams: Promise<{ error?: string; next?: string; reset?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   if (await getSession()) redirect("/");
   const next = searchParams.next ?? "";

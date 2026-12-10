@@ -6,7 +6,8 @@ export function generateStaticParams() {
   return Object.keys(legalPages).map((slug) => ({ slug }));
 }
 
-export default function LegalPage({ params }: { params: { slug: string } }) {
+export default async function LegalPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const page = legalPages[params.slug];
   if (!page) notFound();
 

@@ -8,7 +8,10 @@ import { dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Utilisateurs" };
 
-export default async function AdminUsersPage({ searchParams }: { searchParams: { q?: string; role?: string; saved?: string; error?: string } }) {
+export default async function AdminUsersPage(
+  props: { searchParams: Promise<{ q?: string; role?: string; saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const me = await requireUser(["ADMIN"], "/admin/users");
   const users = await prisma.user.findMany({
     where: {

@@ -8,7 +8,8 @@ import { EmptyState } from "@/components/ui";
 
 export const metadata = { title: "Commande confirmée" };
 
-export default async function SuccessPage({ searchParams }: { searchParams: { order?: string } }) {
+export default async function SuccessPage(props: { searchParams: Promise<{ order?: string }> }) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   const session = await getSession();
   const order = searchParams.order ? await prisma.order.findFirst({ where: { number: searchParams.order }, include: { items: true } }) : null;

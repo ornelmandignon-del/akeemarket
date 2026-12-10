@@ -8,7 +8,8 @@ import { formatPrice, dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Finances" };
 
-export default async function VendorWalletPage({ searchParams }: { searchParams: { payout?: string; error?: string } }) {
+export default async function VendorWalletPage(props: { searchParams: Promise<{ payout?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const { vendor } = await getVendorContext();
   const wallet = await prisma.wallet.findUnique({ where: { vendorId: vendor.id }, include: { transactions: { orderBy: { createdAt: "desc" } } } });
   const paid = wallet?.transactions.filter((t) => t.type === "SALE").reduce((s, t) => s + t.amount, 0) ?? 0;

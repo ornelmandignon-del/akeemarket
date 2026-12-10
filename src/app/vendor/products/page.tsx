@@ -8,7 +8,10 @@ import { formatPrice, parseImages } from "@/lib/utils";
 
 export const metadata = { title: "Produits" };
 
-export default async function VendorProductsPage({ searchParams }: { searchParams: { saved?: string; deleted?: string; q?: string } }) {
+export default async function VendorProductsPage(
+  props: { searchParams: Promise<{ saved?: string; deleted?: string; q?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { vendor } = await getVendorContext();
   const products = await prisma.product.findMany({
     where: { vendorId: vendor.id, ...(searchParams.q ? { name: { contains: searchParams.q } } : {}) },

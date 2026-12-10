@@ -30,7 +30,8 @@ const collections = [
   },
 ];
 
-export default async function HomePage({ searchParams }: { searchParams: { newsletter?: string } }) {
+export default async function HomePage(props: { searchParams: Promise<{ newsletter?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await getSession();
   const { tr } = await getT();
 

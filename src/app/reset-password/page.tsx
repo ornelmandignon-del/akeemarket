@@ -4,7 +4,8 @@ import { Alert } from "@/components/ui";
 
 export const metadata = { title: "Nouveau mot de passe" };
 
-export default function ResetPasswordPage({ searchParams }: { searchParams: { token?: string; error?: string } }) {
+export default async function ResetPasswordPage(props: { searchParams: Promise<{ token?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const token = searchParams.token ?? "";
   return (
     <div className="container-page flex min-h-[60vh] items-center justify-center py-12">

@@ -14,7 +14,10 @@ const LABELS: Record<string, string> = {
   REJECTED: "Rejeté",
 };
 
-export default async function AdminPayoutsPage({ searchParams }: { searchParams: { status?: string; saved?: string; error?: string } }) {
+export default async function AdminPayoutsPage(
+  props: { searchParams: Promise<{ status?: string; saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const payouts = await prisma.transaction.findMany({
     where: { type: "PAYOUT", ...(searchParams.status ? { status: searchParams.status } : {}) },
     include: { wallet: { include: { vendor: { include: { user: true } } } } },

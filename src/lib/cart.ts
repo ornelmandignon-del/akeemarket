@@ -33,8 +33,8 @@ const SHIPPING_PER_VENDOR = 490;
 const FREE_SHIPPING_FROM = 8000;
 const TAX_RATE = 0.2;
 
-export function readCart(): CartItem[] {
-  const raw = cookies().get(CART_COOKIE)?.value;
+export async function readCart(): Promise<CartItem[]> {
+  const raw = (await cookies()).get(CART_COOKIE)?.value;
   if (!raw) return [];
   try {
     const items = JSON.parse(decodeURIComponent(raw));
@@ -47,8 +47,8 @@ export function readCart(): CartItem[] {
   }
 }
 
-export function writeCart(items: CartItem[]) {
-  cookies().set(CART_COOKIE, encodeURIComponent(JSON.stringify(items)), {
+export async function writeCart(items: CartItem[]) {
+  (await cookies()).set(CART_COOKIE, encodeURIComponent(JSON.stringify(items)), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
@@ -56,12 +56,13 @@ export function writeCart(items: CartItem[]) {
   });
 }
 
-export function cartCount() {
-  return readCart().reduce((s, i) => s + i.qty, 0);
+export async function cartCount() {
+  const items = await readCart();
+  return items.reduce((s, i) => s + i.qty, 0);
 }
 
 export async function getCartDetails() {
-  const items = readCart();
+  const items = await readCart();
   if (!items.length) return { lines: [] as CartLine[], totals: computeTotals([]), items };
 
   const products = await prisma.product.findMany({
@@ -110,7 +111,7 @@ function computeTotals(lines: { price: number; qty: number; vendorId: string }[]
 }
 
 export async function applyCouponToTotals(totals: CartTotals, subtotal: number): Promise<CartTotals> {
-  const code = cookies().get(COUPON_COOKIE)?.value;
+  const code = (await cookies()).get(COUPON_COOKIE)?.value;
   if (!code) return totals;
   const coupon = await prisma.coupon.findUnique({ where: { code } });
   if (!coupon || !coupon.active || coupon.usedCount >= coupon.usageLimit) return totals;

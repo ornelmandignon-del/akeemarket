@@ -12,7 +12,8 @@ import { Badge, Breadcrumbs, SectionHeader, StarRating, Alert } from "@/componen
 import { toggleWishlistAction, addReviewAction } from "@/app/actions/account";
 import { dateLabel, formatPrice, parseImages } from "@/lib/utils";
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const product = await prisma.product.findUnique({ where: { slug: params.slug } });
   if (!product) return { title: "Produit introuvable" };
   return {
@@ -22,7 +23,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function ProductPage({ params, searchParams }: { params: { slug: string }; searchParams: { review?: string; error?: string } }) {
+export default async function ProductPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ review?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { tr } = await getT();
   const session = await getSession();
 

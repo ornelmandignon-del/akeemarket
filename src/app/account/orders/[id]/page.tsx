@@ -8,7 +8,11 @@ import { Alert, StatusPill } from "@/components/ui";
 import { requestReturnAction } from "@/app/actions/account";
 import { formatPrice, parseJson, ORDER_STEPS, ORDER_STEPS as steps, dateLabel, PAYMENT_LABELS, ORDER_STATUS_LABELS } from "@/lib/utils";
 
-export default async function OrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { return?: string } }) {
+export default async function OrderDetailPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ return?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const session = await requireUser(undefined, `/account/orders/${params.id}`);
   const order = await prisma.order.findFirst({
     where: { id: params.id, userId: session.id },

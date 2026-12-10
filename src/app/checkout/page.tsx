@@ -8,7 +8,8 @@ import { Alert, Breadcrumbs } from "@/components/ui";
 
 export const metadata = { title: "Commande" };
 
-export default async function CheckoutPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function CheckoutPage(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   const session = await requireUser(undefined, "/checkout");
   if (!session.verified) redirect("/verify-email?required=1");

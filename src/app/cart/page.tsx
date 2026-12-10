@@ -8,7 +8,10 @@ import { formatPrice } from "@/lib/utils";
 
 export const metadata = { title: "Panier" };
 
-export default async function CartPage({ searchParams }: { searchParams: { added?: string; coupon?: string; error?: string } }) {
+export default async function CartPage(
+  props: { searchParams: Promise<{ added?: string; coupon?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   const { lines, totals } = await getCartDetails();
   const finalTotals = await applyCouponToTotals(totals, totals.subtotal);

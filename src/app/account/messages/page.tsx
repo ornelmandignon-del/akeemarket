@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Messagerie" };
 
-export default async function MessagesPage({ searchParams }: { searchParams: { with?: string; vendor?: string } }) {
+export default async function MessagesPage(props: { searchParams: Promise<{ with?: string; vendor?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireUser(undefined, "/account/messages");
 
   let targetId = searchParams.with ?? "";

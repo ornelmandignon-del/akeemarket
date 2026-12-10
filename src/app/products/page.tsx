@@ -15,7 +15,8 @@ type SP = { q?: string; category?: string; vendor?: string; min?: string; max?: 
 
 export const metadata = { title: "Catalogue" };
 
-export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
+export default async function ProductsPage(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   const session = await getSession();
   const page = Math.max(1, Number(searchParams.page ?? 1));

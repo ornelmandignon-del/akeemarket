@@ -8,7 +8,8 @@ export const metadata = { title: "Commandes" };
 
 const STATUSES = ["PENDING", "PAID", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
 
-export default async function AdminOrdersPage({ searchParams }: { searchParams: { status?: string; saved?: string } }) {
+export default async function AdminOrdersPage(props: { searchParams: Promise<{ status?: string; saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const orders = await prisma.order.findMany({
     where: searchParams.status ? { status: searchParams.status } : {},
     include: { user: true, items: true },

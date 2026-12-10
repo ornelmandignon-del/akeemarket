@@ -38,7 +38,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('akee-theme');va
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [session, locale, categories] = await Promise.all([
     getSession(),
-    Promise.resolve(getLocale()),
+    getLocale(),
     prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, include: { children: true } }),
   ]);
 
@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header
           locale={locale}
           session={session}
-          count={cartCount()}
+          count={await cartCount()}
           categories={categories.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((s) => ({ name: s.name, slug: s.slug })) }))}
         />
         <main id="main">{children}</main>

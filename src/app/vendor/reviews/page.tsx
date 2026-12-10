@@ -8,7 +8,8 @@ import { dateLabel } from "@/lib/utils";
 
 export const metadata = { title: "Avis clients" };
 
-export default async function VendorReviewsPage({ searchParams }: { searchParams: { saved?: string } }) {
+export default async function VendorReviewsPage(props: { searchParams: Promise<{ saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const { vendor } = await getVendorContext();
   const reviews = await prisma.review.findMany({
     where: { product: { vendorId: vendor.id } },

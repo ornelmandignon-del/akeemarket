@@ -5,7 +5,11 @@ import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/product-card";
 import { Breadcrumbs, EmptyState, StarRating } from "@/components/ui";
 
-export default async function VendorPage({ params, searchParams }: { params: { slug: string }; searchParams: { sort?: string } }) {
+export default async function VendorPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const vendor = await prisma.vendor.findUnique({
     where: { slug: params.slug },
     include: {

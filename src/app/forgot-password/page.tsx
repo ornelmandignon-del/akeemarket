@@ -5,7 +5,10 @@ import { getT } from "@/lib/i18n";
 
 export const metadata = { title: "Mot de passe oublié" };
 
-export default async function ForgotPasswordPage({ searchParams }: { searchParams: { sent?: string; token?: string; error?: string } }) {
+export default async function ForgotPasswordPage(
+  props: { searchParams: Promise<{ sent?: string; token?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { tr } = await getT();
   return (
     <div className="container-page flex min-h-[60vh] items-center justify-center py-12">
