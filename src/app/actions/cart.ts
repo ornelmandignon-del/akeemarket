@@ -42,9 +42,12 @@ export async function updateQtyAction(formData: FormData) {
   const productId = String(formData.get("productId") ?? "");
   const variantId = String(formData.get("variantId") ?? "") || undefined;
   const qty = Number(formData.get("qty") ?? 1);
+  const product = await prisma.product.findUnique({ where: { id: productId }, include: { variants: true } });
+  const variant = variantId ? product?.variants.find((v) => v.id === variantId) : undefined;
+  const available = variant ? variant.stock : (product?.stock ?? 0);
   let cart = readCart();
-  if (qty <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
-  else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty) } : l));
+  if (qty <= 0 || available <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
+  else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty, available) } : l));
   writeCart(cart);
   revalidatePath("/cart");
   revalidatePath("/checkout");
