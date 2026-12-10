@@ -1,0 +1,358 @@
+// Akeemarket — Prisma schema
+// Default local provider: SQLite (zero setup). For PostgreSQL production,
+// switch provider to "postgresql" and set AKEE_DATABASE_URL accordingly
+// (see README "PostgreSQL" section). All scalar types below are PG-compatible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("AKEE_DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  password        String
+  name            String
+  role            String    @default("CLIENT") // CLIENT | VENDEUR | ADMIN
+  avatar          String?
+  phone           String?
+  verified        Boolean   @default(false)
+  emailToken      String?
+  twoFAEnabled    Boolean   @default(false)
+  twoFASecret     String?
+  status          String    @default("ACTIVE") // ACTIVE | SUSPENDED | BANNED
+  locale          String    @default("fr")
+  loyaltyPoints   Int       @default(0)
+  referralCode    String    @unique
+  referredById    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  vendor          Vendor?
+  addresses       Address[]
+  orders          Order[]
+  wishlist        Wishlist[]
+  reviews         Review[]
+  messagesSent    Message[] @relation("SentMessages")
+  messagesReceived Message[] @relation("ReceivedMessages")
+  notifications   Notification[]
+  tickets         Ticket[]
+  auditLogs       AuditLog[]
+  resets          PasswordReset[]
+
+  @@index([role])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String   @default("Domicile")
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  postalCode String
+  country   String   @default("France")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Vendor {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  shopName     String
+  slug         String   @unique
+  logo         String?
+  banner       String?
+  description  String?
+  returnPolicy String?
+  status       String   @default("PENDING") // PENDING | APPROVED | SUSPENDED
+  kycStatus    String   @default("PENDING") // PENDING | SUBMITTED | VERIFIED | REJECTED
+  iban         String?
+  commission   Float    @default(10)
+  rating       Float    @default(0)
+  reviewCount  Int      @default(0)
+  plan         String   @default("FREE") // FREE | PRO
+  city         String?
+  country      String   @default("France")
+  createdAt    DateTime @default(now())
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products  Product[]
+  orderItems OrderItem[]
+  wallet    Wallet?
+  members   VendorMember[]
+}
+
+model VendorMember {
+  id       String @id @default(cuid())
+  vendorId String
+  email    String
+  name     String
+  role     String @default("STAFF") // OWNER | MANAGER | STAFF
+  vendor   Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  parentId    String?
+  image       String?
+  icon        String?
+  description String?
+  position    Int     @default(0)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  vendorId         String
+  categoryId       String
+  name             String
+  slug             String   @unique
+  description      String
+  shortDescription String?
+  price            Float
+  comparePrice     Float?
+  stock            Int      @default(0)
+  images           String   @default("[]") // JSON string array
+  brand            String?
+  status           String   @default("DRAFT") // DRAFT | ACTIVE | REJECTED | ARCHIVED
+  featured         Boolean  @default(false)
+  views            Int      @default(0)
+  sold             Int      @default(0)
+  rating           Float    @default(0)
+  reviewCount      Int      @default(0)
+  seoTitle         String?
+  seoDescription   String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  vendor     Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category   Category   @relation(fields: [categoryId], references: [id])
+  variants   Variant[]
+  reviews    Review[]
+  orderItems OrderItem[]
+  wishlist   Wishlist[]
+
+  @@index([categoryId])
+  @@index([vendorId])
+  @@index([status])
+}
+
+model Variant {
+  id        String @id @default(cuid())
+  productId String
+  name      String
+  value     String
+  price     Float?
+  stock     Int    @default(0)
+  sku       String?
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  number          String   @unique
+  userId          String
+  status          String   @default("PENDING") // PENDING | PAID | PREPARING | SHIPPED | DELIVERED | CANCELLED | REFUNDED
+  subtotal        Float
+  shipping        Float    @default(0)
+  tax             Float    @default(0)
+  discount        Float    @default(0)
+  total           Float
+  currency        String   @default("EUR")
+  shippingAddress String   // JSON
+  paymentMethod   String   @default("CARD") // CARD | PAYPAL | COD | TRANSFER
+  paymentStatus   String   @default("PENDING") // PENDING | PAID | REFUNDED
+  couponCode      String?
+  stockRestored   Boolean  @default(false)
+  trackingNumber  String?
+  carrier         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user  User        @relation(fields: [userId], references: [id])
+  items OrderItem[]
+  transactions Transaction[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  productId    String
+  variantId    String?
+  vendorId     String
+  productName  String
+  productImage String?
+  qty          Int
+  price        Float
+  commission   Float  @default(0)
+  status       String @default("PENDING")
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+  variant Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  vendor  Vendor  @relation(fields: [vendorId], references: [id])
+
+  @@index([orderId])
+  @@index([vendorId])
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  rating    Int
+  comment   String
+  verified  Boolean  @default(false)
+  reply     String?
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Coupon {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  type      String    @default("PERCENT") // PERCENT | FIXED
+  value     Float
+  minAmount Float     @default(0)
+  expiresAt DateTime?
+  usageLimit Int      @default(100)
+  usedCount Int       @default(0)
+  active    Boolean   @default(true)
+  vendorId  String?
+  createdAt DateTime  @default(now())
+}
+
+model Wallet {
+  id        String  @id @default(cuid())
+  vendorId  String  @unique
+  balance   Float   @default(0)
+  pending   Float   @default(0)
+  currency  String  @default("EUR")
+  vendor    Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  walletId  String
+  orderId   String?
+  type      String   // SALE | COMMISSION | PAYOUT | REFUND | ADJUSTMENT
+  amount    Float
+  status    String   @default("COMPLETED") // PENDING | COMPLETED | FAILED
+  label     String
+  createdAt DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  order  Order? @relation(fields: [orderId], references: [id])
+
+  @@index([walletId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  productId  String?
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  sender   User @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, receiverId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   @default("INFO")
+  title     String
+  content   String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  userId    String
+  subject   String
+  content   String
+  status    String   @default("OPEN") // OPEN | PENDING | CLOSED
+  priority  String   @default("NORMAL")
+  reply     String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Setting {
+  key   String @id
+  value String
+}

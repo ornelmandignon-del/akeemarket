@@ -1,0 +1,149 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { getSession, requireUser, audit } from "@/lib/auth";
+import { slugify } from "@/lib/utils";
+import { changeOrderStatusAsVendor } from "@/lib/orders";
+import { sendOrderShippedEmail } from "@/lib/mail";
+
+async function myVendor() {
+  const session = await requireUser(["VENDEUR", "ADMIN"], "/vendor");
+  const vendor = session.vendorId
+    ? await prisma.vendor.findUnique({ where: { id: session.vendorId } })
+    : session.role === "ADMIN"
+      ? await prisma.vendor.findFirst({ orderBy: { createdAt: "asc" } })
+      : null;
+  if (!vendor) redirect("/become-a-seller");
+  return { session, vendor };
+}
+
+export async function saveProductAction(formData: FormData) {
+  const { session, vendor } = await myVendor();
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (name.length < 2) redirect(id ? `/vendor/products/${id}?error=nom` : "/vendor/products/new?error=nom");
+
+  const price = Math.max(0, Number(formData.get("price") ?? 0));
+  const comparePrice = Number(formData.get("comparePrice") ?? 0) || null;
+  const stock = Math.max(0, Number(formData.get("stock") ?? 0));
+  const categoryId = String(formData.get("categoryId") ?? "");
+  const imagesRaw = String(formData.get("images") ?? "").trim();
+  const images = imagesRaw
+    .split(/\n|,/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const data = {
+    name,
+    description: String(formData.get("description") ?? "").trim(),
+    shortDescription: String(formData.get("shortDescription") ?? "").slice(0, 200) || null,
+    price,
+    comparePrice,
+    stock,
+    categoryId,
+    brand: String(formData.get("brand") ?? vendor.shopName),
+    status: String(formData.get("status") ?? "DRAFT") === "ACTIVE" ? "ACTIVE" : "DRAFT",
+    seoTitle: String(formData.get("seoTitle") ?? "") || `${name} — ${vendor.shopName}`,
+    seoDescription: String(formData.get("seoDescription") ?? "").slice(0, 160) || null,
+    images: JSON.stringify(images.length ? images : [`https://picsum.photos/seed/${slugify(name)}/900/900`]),
+  };
+
+  if (id) {
+    const existing = await prisma.product.findFirst({ where: { id, vendorId: vendor.id } });
+    if (!existing) redirect("/vendor/products?error=droit");
+    await prisma.product.update({ where: { id }, data });
+    await audit("PRODUCT_UPDATED", "Product", session.id, id);
+    revalidatePath("/vendor/products");
+    revalidatePath(`/products/${existing.slug}`);
+    redirect(`/vendor/products/${id}?saved=1`);
+  }
+
+  let slug = slugify(name);
+  if (await prisma.product.findUnique({ where: { slug } })) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+  const created = await prisma.product.create({ data: { ...data, slug, vendorId: vendor.id } });
+  await audit("PRODUCT_CREATED", "Product", session.id, created.id);
+  revalidatePath("/vendor/products");
+  redirect(`/vendor/products?saved=1`);
+}
+
+export async function deleteProductAction(formData: FormData) {
+  const { vendor } = await myVendor();
+  const id = String(formData.get("id") ?? "");
+  await prisma.product.deleteMany({ where: { id, vendorId: vendor.id } });
+  revalidatePath("/vendor/products");
+  redirect("/vendor/products?deleted=1");
+}
+
+export async function updateOrderItemStatusAction(formData: FormData) {
+  const { vendor } = await myVendor();
+  const orderId = String(formData.get("orderId") ?? "");
+  const status = String(formData.get("status") ?? "PREPARING");
+  const result = await changeOrderStatusAsVendor({
+    vendorId: vendor.id,
+    orderId,
+    status,
+    tracking: String(formData.get("tracking") ?? ""),
+    carrier: String(formData.get("carrier") ?? "Colissimo"),
+  });
+  if (!result.ok) {
+    if (result.reason === "statut") redirect("/vendor/orders");
+    if (result.reason === "partage") redirect("/vendor/orders?error=partage");
+    redirect("/vendor/orders?error=droit");
+  }
+  const { order } = result;
+  if (status === "SHIPPED") {
+    await sendOrderShippedEmail(order.user.email, order.user.name, order.number, order.carrier, order.trackingNumber);
+  }
+  if (status === "CANCELLED") {
+    revalidatePath("/products");
+    revalidatePath("/");
+  }
+  revalidatePath("/vendor/orders");
+  redirect("/vendor/orders?saved=1");
+}
+
+export async function requestPayoutAction(formData: FormData) {
+  const { session, vendor } = await myVendor();
+  const amount = Number(formData.get("amount") ?? 0);
+  const wallet = await prisma.wallet.findUnique({ where: { vendorId: vendor.id } });
+  if (!wallet || amount <= 0 || amount > wallet.balance) redirect("/vendor/wallet?error=montant");
+  await prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: amount }, pending: { increment: amount } } });
+  await prisma.transaction.create({ data: { walletId: wallet.id, type: "PAYOUT", amount: -amount, status: "PENDING", label: `Demande de retrait — ${vendor.shopName}` } });
+  await audit("PAYOUT_REQUESTED", "Wallet", session.id, wallet.id, String(amount));
+  revalidatePath("/vendor/wallet");
+  redirect("/vendor/wallet?payout=ok");
+}
+
+export async function updateShopAction(formData: FormData) {
+  const { vendor } = await myVendor();
+  await prisma.vendor.update({
+    where: { id: vendor.id },
+    data: {
+      shopName: String(formData.get("shopName") ?? vendor.shopName),
+      description: String(formData.get("description") ?? ""),
+      logo: String(formData.get("logo") ?? "") || null,
+      banner: String(formData.get("banner") ?? "") || null,
+      returnPolicy: String(formData.get("returnPolicy") ?? ""),
+      iban: String(formData.get("iban") ?? "") || null,
+      city: String(formData.get("city") ?? ""),
+      country: String(formData.get("country") ?? "France"),
+      kycStatus: String(formData.get("iban") ?? "") ? "SUBMITTED" : vendor.kycStatus,
+    },
+  });
+  revalidatePath("/vendor/settings");
+  redirect("/vendor/settings?saved=1");
+}
+
+export async function replyReviewAction(formData: FormData) {
+  const { vendor } = await myVendor();
+  const id = String(formData.get("id") ?? "");
+  const reply = String(formData.get("reply") ?? "").trim().slice(0, 600);
+  const review = await prisma.review.findUnique({ where: { id }, include: { product: true } });
+  if (review && review.product.vendorId === vendor.id) {
+    await prisma.review.update({ where: { id }, data: { reply: reply || null } });
+  }
+  revalidatePath("/vendor/reviews");
+  redirect("/vendor/reviews?saved=1");
+}

@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: akeemarket_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: akee
+      POSTGRES_PASSWORD: akee
+      POSTGRES_DB: akeemarket_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - akee_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U akee -d akeemarket_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: akeemarket_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # For PostgreSQL, switch provider to "postgresql" in prisma/schema.prisma
+      AKEE_DATABASE_URL: "postgresql://akee:akee@db:5432/akeemarket_db?schema=public"
+      AKEE_JWT_SECRET: "change-me-in-production"
+      AKEE_NEXT_PUBLIC_URL: "http://localhost:3000"
+      AKEE_DEFAULT_COMMISSION: "10"
+      AKEE_DEFAULT_CURRENCY: "EUR"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./prisma:/app/prisma
+
+volumes:
+  akee_pgdata:

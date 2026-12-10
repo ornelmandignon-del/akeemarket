@@ -1,0 +1,239 @@
+═══════════════════════════════════════════════════════════════════
+PROJET : AKEEMARKET — Marketplace multi-vendeurs complète
+═══════════════════════════════════════════════════════════════════
+
+Crée une application web complète, fonctionnelle et professionnelle de 
+marketplace multi-vendeurs nommée "Akeemarket". Le site doit être moderne, 
+responsive, sécurisé, multilingue et prêt pour la production.
+
+═══════════════════════════════════════════════════════════════════
+1. IDENTITÉ VISUELLE
+═══════════════════════════════════════════════════════════════════
+- Nom : Akeemarket
+- Slogan : "Achetez malin, vendez librement"
+- Logo : lettre "A" stylisée fusionnée avec un panier/sac shopping
+- Palette de couleurs :
+  * Bleu confiance  #0F4C81  (primaire)
+  * Orange action   #FF6B35  (CTA / accent)
+  * Vert réussite   #00C896  (succès / validation)
+  * Neutres         #FFFFFF / #F5F7FA / #1A1A1A
+- Typographie : Poppins (titres) + Inter (texte)
+- Style : moderne, africain-contemporain, chaleureux, professionnel
+- Mode sombre / clair activable
+- Multilingue : FR / EN / IT (i18n)
+
+═══════════════════════════════════════════════════════════════════
+2. STACK TECHNIQUE
+═══════════════════════════════════════════════════════════════════
+- Next.js 14+ (App Router) + TypeScript
+- Tailwind CSS + shadcn/ui + Framer Motion
+- Prisma ORM + PostgreSQL (ou Supabase)
+- NextAuth.js (email/password + Google + Facebook OAuth)
+- Stripe + PayPal + paiement à la livraison + virement
+- Meilisearch (recherche) — fallback : recherche SQL
+- Cloudinary ou S3 pour les images
+- Resend ou Nodemailer pour les emails
+- Socket.io ou Pusher pour la messagerie temps réel
+- Docker + docker-compose
+- Déploiement : Vercel (front) + Railway/Supabase (back/DB)
+
+═══════════════════════════════════════════════════════════════════
+3. ARCHITECTURE — 3 ESPACES + AUTH
+═══════════════════════════════════════════════════════════════════
+Trois rôles : CLIENT (acheteur), VENDEUR (commerçant), ADMIN (super-admin).
+
+Authentification :
+- Inscription / connexion email + mot de passe
+- OAuth Google & Facebook
+- Vérification email obligatoire
+- Réinitialisation mot de passe
+- 2FA optionnelle (TOTP)
+- JWT + refresh tokens
+- Rate limiting sur les routes sensibles
+- Protection CSRF / XSS / SQL injection
+- Middleware de vérification de rôle par route
+
+═══════════════════════════════════════════════════════════════════
+4. ESPACE CLIENT
+═══════════════════════════════════════════════════════════════════
+- Accueil : bannière, catégories, produits vedettes, promos, 
+  vendeurs populaires, avis récents
+- Catalogue : grille/liste, filtres avancés (catégorie, prix, note, 
+  marque, vendeur, disponibilité), tri, recherche instantanée
+- Fiche produit : galerie images, variantes (taille/couleur), stock, 
+  avis, vendeur, produits similaires, wishlist, ajout panier
+- Panier multi-vendeurs : groupement par vendeur, frais de port par 
+  vendeur, codes promo, estimation taxes
+- Checkout en 3 étapes : adresse → livraison → paiement
+- Suivi commande en temps réel
+- Historique commandes + factures PDF
+- Retours / remboursements
+- Messagerie interne avec vendeurs
+- Notifications (email + in-app + push)
+- Avis vérifiés (uniquement après achat)
+- Wishlist + produits vus récemment
+- Programme de fidélité (points)
+- Parrainage
+- Profil + adresses multiples + moyens de paiement sauvegardés
+
+═══════════════════════════════════════════════════════════════════
+5. ESPACE VENDEUR
+═══════════════════════════════════════════════════════════════════
+- Dashboard KPIs : ventes, revenus, commandes, vues, conversion
+- Onboarding KYC (identité, entreprise, IBAN, CGV vendeur)
+- Gestion boutique : logo, bannière, description, politique retour
+- Gestion produits : CRUD complet, variantes, images, SEO, 
+  brouillon/publication, import/export CSV
+- Gestion stocks avec alertes seuil bas
+- Gestion commandes : acceptation, préparation, expédition, 
+  étiquettes, suivi
+- Gestion prix + promos (codes, soldes, offres flash)
+- Finances : portefeuille, historique, demandes de retrait, 
+  factures, commissions Akeemarket déduites
+- Statistiques détaillées avec graphiques
+- Messagerie clients
+- Gestion avis + réponses
+- Multi-utilisateurs par boutique (owner / manager / staff)
+- Abonnement vendeur (freemium / premium)
+- Notifications commandes
+- Export comptable
+
+═══════════════════════════════════════════════════════════════════
+6. ESPACE ADMIN
+═══════════════════════════════════════════════════════════════════
+- Dashboard global : CA, commission, vendeurs, clients, commandes, 
+  graphiques
+- Gestion utilisateurs (CRUD, suspension, bannissement, impersonation)
+- Validation vendeurs (KYC)
+- Gestion catégories / sous-catégories (arborescence)
+- Modération produits + signalements
+- Gestion commandes globales + litiges
+- Gestion paiements + retraits vendeurs
+- Configuration commissions (globale, par vendeur, par catégorie)
+- Gestion taxes par pays/région
+- Codes promo globaux
+- Gestion bannières + CMS (pages, blog, FAQ)
+- Système de tickets support
+- Modération avis
+- Logs d'activité + journal d'audit
+- Analytics avancés
+- Gestion langues + devises
+- Paramètres SEO, emails, SMTP
+- Sauvegardes / restauration
+
+═══════════════════════════════════════════════════════════════════
+7. FONCTIONNALITÉS TRANSVERSALES
+═══════════════════════════════════════════════════════════════════
+- Recherche Meilisearch (produits, vendeurs, catégories)
+- Notifications multicanal (in-app, email, push, SMS)
+- Emails transactionnels (bienvenue, confirmation, expédition…)
+- Messagerie temps réel (WebSocket)
+- Chatbot support IA intégré
+- Multi-devises avec taux de change
+- SEO : sitemap, meta dynamiques, Schema.org, URLs propres
+- PWA avec mode offline
+- CDN images (Cloudinary / S3) + compression Sharp
+- RGPD : cookies, consentement, export/suppression données
+- CAPTCHA sur formulaires sensibles
+- Webhooks pour intégrations tierces
+- API REST publique documentée (Swagger)
+
+═══════════════════════════════════════════════════════════════════
+8. MODÈLE DE DONNÉES (Prisma)
+═══════════════════════════════════════════════════════════════════
+User (id, email, password, role, name, avatar, verified, twoFA)
+Vendor (id, userId, shopName, slug, logo, status, kycStatus, 
+        iban, commission, rating)
+Category (id, name, slug, parentId, image)
+Product (id, vendorId, categoryId, name, slug, description, 
+         price, stock, images[], status, seo)
+Variant (id, productId, name, value, price, stock, sku)
+Order (id, userId, status, total, shippingAddress, paymentMethod)
+OrderItem (id, orderId, productId, vendorId, qty, price, status)
+Cart (id, userId, items[])
+Wishlist (id, userId, productId)
+Review (id, userId, productId, rating, comment, verified)
+Coupon (id, code, type, value, minAmount, expiresAt, usageLimit)
+Wallet (id, vendorId, balance, currency)
+Transaction (id, walletId, type, amount, status, orderId)
+Message (id, senderId, receiverId, content, read, createdAt)
+Notification (id, userId, type, content, read)
+Ticket (id, userId, subject, status, priority)
+AuditLog (id, userId, action, entity, metadata, ip, createdAt)
+
+═══════════════════════════════════════════════════════════════════
+9. PAGES PUBLIQUES
+═══════════════════════════════════════════════════════════════════
+Accueil • Catégories / Catalogue • Fiche produit • Fiche vendeur •
+Panier / Checkout / Confirmation • Connexion / Inscription / 
+Mot de passe oublié • Devenir vendeur • Blog • FAQ / CGV / CGU / 
+Mentions légales / Confidentialité • Contact / Support • 404 / 500
+
+═══════════════════════════════════════════════════════════════════
+10. COMPOSANTS UI CLÉS
+═══════════════════════════════════════════════════════════════════
+Header (recherche, panier, compte, notifs) • Mega-menu catégories •
+Footer riche • Cards produit/vendeur/catégorie • Carrousels • 
+Breadcrumbs • Pagination • Filtres à facettes • Toasts • Modals • 
+Dropdowns • Tabs • Accordions • Skeletons • Empty states • 
+Sidebar dashboards • Tableaux de données • Graphiques (Recharts) • 
+Notation étoiles • Lightbox • Chatbot flottant
+
+═══════════════════════════════════════════════════════════════════
+11. CONTRAINTES TECHNIQUES
+═══════════════════════════════════════════════════════════════════
+- Responsive mobile-first (breakpoints : 640, 768, 1024, 1280, 1536)
+- Accessibilité WCAG AA
+- Performance : Lighthouse > 90, lazy loading, code splitting
+- Tests : Jest (unitaires), Playwright (E2E)
+- CI/CD : GitHub Actions + Vercel/Railway
+- Docker pour dev
+- Variables .env.example fournies
+- README complet (installation, seed, déploiement)
+- Migrations Prisma
+- Seed avec données démo (vendeurs, produits, commandes)
+
+═══════════════════════════════════════════════════════════════════
+12. LIVRABLES ATTENDUS
+═══════════════════════════════════════════════════════════════════
+1. Code source complet et fonctionnel
+2. Structure de dossiers claire et documentée
+3. Base de données avec migrations + seed
+4. Comptes démo : 
+   - client@akeemarket.com / Client123!
+   - vendeur@akeemarket.com / Vendeur123!
+   - admin@akeemarket.com / Admin123!
+5. Documentation d'installation pas à pas
+6. Fichier .env.example
+7. Dockerfile + docker-compose
+8. Collection Postman pour l'API
+9. Tests de démonstration
+10. Design cohérent et professionnel
+
+═══════════════════════════════════════════════════════════════════
+INSTRUCTIONS D'EXÉCUTION
+═══════════════════════════════════════════════════════════════════
+Génère directement l'application complète et fonctionnelle. 
+Commence par :
+1. Présenter l'arborescence des dossiers prévue
+2. Fournir le schéma Prisma complet
+3. Générer les fichiers dans l'ordre logique :
+   config → auth → base de données → API → pages publiques → 
+   espace client → espace vendeur → espace admin → composants UI → 
+   tests → documentation
+4. Inclure des données de démonstration réalistes
+5. Prioriser la qualité UX, la sécurité et le design visuel
+
+Travaille de manière itérative et autonome. Ne me demande pas 
+confirmation entre les étapes — avance automatiquement jusqu'à 
+obtenir un projet complet, installable et déployable.
+
+Utilise les variables d'environnement préfixées AKEE_* 
+(ex: AKEE_DATABASE_URL, AKEE_STRIPE_SECRET, AKEE_JWT_SECRET).
+
+Nom du package : akeemarket
+Nom de la base : akeemarket_db
+
+═══════════════════════════════════════════════════════════════════
+FIN DU PROMPT
+═══════════════════════════════════════════════════════════════════

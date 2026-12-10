@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: 245 247 250;
+    --surface: 255 255 255;
+    --text: 26 26 26;
+    --muted: 100 116 139;
+    --border: 226 232 240;
+  }
+
+  .dark {
+    --bg: 9 14 22;
+    --surface: 17 24 39;
+    --text: 241 245 249;
+    --muted: 148 163 184;
+    --border: 38 48 66;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white text-ink antialiased dark:bg-[#090e16] dark:text-slate-100;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: Poppins, Inter, ui-sans-serif, system-ui, sans-serif;
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-action-200 text-brand-800;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-action-400 ring-offset-2 ring-offset-white dark:ring-offset-slate-900;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-action-400 text-white shadow-sm hover:bg-action-500;
+  }
+  .btn-dark {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-outline {
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:border-brand-500 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-400;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+  .btn-success {
+    @apply btn bg-success-400 text-white hover:bg-success-500;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+
+  .link {
+    @apply text-brand-600 underline-offset-4 hover:underline dark:text-brand-300;
+  }
+
+  .table-base {
+    @apply w-full text-left text-sm;
+  }
+  .table-base th {
+    @apply whitespace-nowrap border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400;
+  }
+  .table-base td {
+    @apply border-b border-slate-100 px-4 py-3 align-middle dark:border-slate-800/70;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.hero-gradient {
+  background:
+    radial-gradient(1200px 500px at 10% -20%, rgba(255, 107, 53, 0.22), transparent 60%),
+    radial-gradient(900px 420px at 90% 0%, rgba(0, 200, 150, 0.18), transparent 55%),
+    linear-gradient(135deg, #0b3657 0%, #0F4C81 55%, #14639f 100%);
+}
+
+.pattern-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}

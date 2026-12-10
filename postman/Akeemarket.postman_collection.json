@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "Akeemarket API",
+    "description": "API REST publique et endpoints métier d'Akeemarket. Les mutations du site passent par des Server Actions ; ces routes exposent la recherche, la santé et les exports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "Santé",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] } }
+    },
+    {
+      "name": "Recherche produits",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/products?q=robe&limit=12&page=1",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "products"],
+          "query": [
+            { "key": "q", "value": "robe" },
+            { "key": "category", "value": "mode-textiles", "disabled": true },
+            { "key": "vendor", "value": "awa-creations", "disabled": true },
+            { "key": "min", "value": "10", "disabled": true },
+            { "key": "max", "value": "100", "disabled": true },
+            { "key": "sort", "value": "popular", "disabled": true },
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "12" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Export RGPD (session requise)",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/account/export", "host": ["{{baseUrl}}"], "path": ["api", "account", "export"] } }
+    },
+    {
+      "name": "Export CSV produits vendeur (session requise)",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/vendor/products/export", "host": ["{{baseUrl}}"], "path": ["api", "vendor", "products", "export"] } }
+    },
+    {
+      "name": "Sitemap",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/sitemap.xml", "host": ["{{baseUrl}}"], "path": ["sitemap.xml"] } }
+    }
+  ]
+}

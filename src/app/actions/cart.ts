@@ -1,0 +1,186 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { readCart, writeCart, CART_COOKIE, COUPON_COOKIE, getCartDetails, applyCouponToTotals } from "@/lib/cart";
+import { getSession } from "@/lib/auth";
+import { orderNumber } from "@/lib/utils";
+import { settleOrderPayment } from "@/lib/orders";
+import { takeStock, takeVariantStock } from "@/lib/stock";
+
+class OutOfStockError extends Error {}
+
+const MAX_QTY = 20;
+
+export async function addToCartAction(formData: FormData) {
+  const productId = String(formData.get("productId") ?? "");
+  const variantId = String(formData.get("variantId") ?? "") || undefined;
+  const qty = Math.max(1, Math.min(MAX_QTY, Number(formData.get("qty") ?? 1)));
+  const back = String(formData.get("back") ?? "/cart");
+  if (!productId) redirect(back);
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product || product.status !== "ACTIVE") redirect(`${back}?error=indisponible`);
+
+  const cart = readCart();
+  const line = cart.find((l) => l.productId === productId && (l.variantId ?? "") === (variantId ?? ""));
+  const stock = product.stock;
+  if (line) line.qty = Math.min(MAX_QTY, stock, line.qty + qty);
+  else cart.push({ productId, variantId, qty: Math.min(stock || 1, qty) });
+  writeCart(cart);
+  revalidatePath("/", "layout");
+  if (String(formData.get("mode") ?? "") === "buy") redirect("/checkout");
+  redirect(`/cart?added=1`);
+}
+
+export async function updateQtyAction(formData: FormData) {
+  const productId = String(formData.get("productId") ?? "");
+  const variantId = String(formData.get("variantId") ?? "") || undefined;
+  const qty = Number(formData.get("qty") ?? 1);
+  let cart = readCart();
+  if (qty <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
+  else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty) } : l));
+  writeCart(cart);
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
+  redirect("/cart");
+}
+
+export async function removeFromCartAction(formData: FormData) {
+  const productId = String(formData.get("productId") ?? "");
+  const variantId = String(formData.get("variantId") ?? "") || undefined;
+  writeCart(readCart().filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? ""))));
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
+  redirect("/cart");
+}
+
+export async function applyCouponAction(formData: FormData) {
+  const code = String(formData.get("code") ?? "").trim().toUpperCase();
+  if (!code) redirect("/cart");
+  const coupon = await prisma.coupon.findUnique({ where: { code } });
+  if (!coupon || !coupon.active || coupon.usedCount >= coupon.usageLimit || (coupon.expiresAt && coupon.expiresAt < new Date())) {
+    redirect("/cart?coupon=invalid");
+  }
+  cookies().set(COUPON_COOKIE, code, { path: "/", maxAge: 3600, sameSite: "lax" });
+  redirect("/cart?coupon=ok");
+}
+
+export async function removeCouponAction() {
+  cookies().delete(COUPON_COOKIE);
+  redirect("/cart");
+}
+
+export async function checkoutAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) redirect("/login?next=/checkout");
+  if (!session.verified) redirect("/verify-email?required=1");
+
+  const { lines, totals } = await getCartDetails();
+  if (!lines.length) redirect("/cart");
+
+  const withCoupon = await applyCouponToTotals(totals, totals.subtotal);
+  const paymentMethod = String(formData.get("paymentMethod") ?? "CARD");
+  const allowed = ["CARD", "PAYPAL", "COD", "TRANSFER"];
+  const method = allowed.includes(paymentMethod) ? paymentMethod : "CARD";
+  const shippingAddress = {
+    fullName: String(formData.get("fullName") ?? session.name),
+    phone: String(formData.get("phone") ?? ""),
+    line1: String(formData.get("line1") ?? ""),
+    line2: String(formData.get("line2") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    postalCode: String(formData.get("postalCode") ?? ""),
+    country: String(formData.get("country") ?? "France"),
+  };
+  if (!shippingAddress.line1 || !shippingAddress.city || !shippingAddress.postalCode) {
+    redirect("/checkout?error=adresse");
+  }
+  const shippingChoice = String(formData.get("shipping") ?? "standard");
+  const expressFee = shippingChoice === "express" ? 6.9 : 0;
+
+  const paidNow = method === "CARD" || method === "PAYPAL";
+  const itemsData = await Promise.all(
+    lines.map(async (l) => {
+      const vendor = await prisma.vendor.findUnique({ where: { id: l.vendorId } });
+      return {
+        productId: l.productId,
+        variantId: l.variantId ?? null,
+        vendorId: l.vendorId,
+        productName: l.name,
+        productImage: l.image,
+        qty: l.qty,
+        price: l.price,
+        commission: Math.round(l.price * l.qty * ((vendor?.commission ?? 10) / 100) * 100) / 100,
+      };
+    })
+  );
+  // Take the stock and create the order in one transaction. Each decrement is
+  // conditional, so the last unit cannot be sold twice.
+  let order;
+  try {
+    order = await prisma.$transaction(async (tx) => {
+      for (const l of lines) {
+        if (!(await takeStock(tx, l.productId, l.qty))) throw new OutOfStockError();
+        if (l.variantId && !(await takeVariantStock(tx, l.variantId, l.qty))) throw new OutOfStockError();
+      }
+      return tx.order.create({
+        data: {
+          number: orderNumber(),
+          userId: session.id,
+          status: "PENDING",
+          subtotal: withCoupon.subtotal,
+          shipping: Math.round((withCoupon.shipping + expressFee) * 100) / 100,
+          tax: withCoupon.tax,
+          discount: withCoupon.discount,
+          total: Math.round((withCoupon.total + expressFee) * 100) / 100,
+          currency: "EUR",
+          shippingAddress: JSON.stringify(shippingAddress),
+          paymentMethod: method,
+          paymentStatus: "PENDING",
+          couponCode: withCoupon.coupon?.code ?? null,
+          items: { create: itemsData },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof OutOfStockError) redirect("/cart?error=stock");
+    throw error;
+  }
+
+  // Paid orders go through the shared settlement (wallet, coupon, notifications).
+  if (paidNow) {
+    await settleOrderPayment(order.id);
+  } else {
+    for (const vendorId of new Set(lines.map((l) => l.vendorId))) {
+      const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, include: { user: true } });
+      if (!vendor) continue;
+      const count = lines.filter((l) => l.vendorId === vendorId).length;
+      await prisma.notification.create({
+        data: {
+          userId: vendor.userId,
+          type: "ORDER",
+          title: "Nouvelle commande à préparer",
+          content: `${order.number} · ${count} article(s) · en attente de paiement`,
+          link: "/vendor/orders",
+        },
+      });
+    }
+    await prisma.notification.create({
+      data: { userId: session.id, type: "ORDER", title: `Commande ${order.number} enregistrée`, content: "En attente de paiement.", link: `/account/orders/${order.id}` },
+    });
+  }
+  await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total) } } });
+
+  cookies().delete(CART_COOKIE);
+  cookies().delete(COUPON_COOKIE);
+  revalidatePath("/", "layout");
+  redirect(`/checkout/success?order=${order.number}`);
+}
+
+export async function clearCartAction() {
+  const c = cookies().get(CART_COOKIE)?.value;
+  if (c) cookies().delete(CART_COOKIE);
+  redirect("/cart");
+}
