@@ -56,7 +56,15 @@ export default async function RegisterPage({ searchParams }: { searchParams: { e
           </div>
           <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
             <input type="checkbox" required className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600" />
-            <span>{tr("auth.acceptTerms")}</span>
+            <span>
+              {tr("auth.acceptTerms")
+                .split(/(\{terms\}|\{privacy\})/)
+                .map((part, i) => {
+                  if (part === "{terms}") return <Link key={i} href="/legal/cgu" className="link">{tr("footer.terms")}</Link>;
+                  if (part === "{privacy}") return <Link key={i} href="/legal/confidentialite" className="link">{tr("footer.confidentiality")}</Link>;
+                  return <span key={i}>{part}</span>;
+                })}
+            </span>
           </label>
           <button className="btn-primary w-full py-3">{vendor ? tr("auth.createShop") : tr("auth.submitRegister")}</button>
         </form>
