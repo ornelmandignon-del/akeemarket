@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
 import { ProductCard } from "@/components/product-card";
 import { subscribeNewsletter } from "@/app/actions/shop";
 
@@ -31,6 +32,7 @@ const collections = [
 
 export default async function HomePage({ searchParams }: { searchParams: { newsletter?: string } }) {
   const session = await getSession();
+  const { tr } = await getT();
 
   const [categories, trending] = await Promise.all([
     prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, take: 6 }),
@@ -61,32 +63,30 @@ export default async function HomePage({ searchParams }: { searchParams: { newsl
               Marketplace multi-vendeurs
             </p>
             <h1 className="mt-4 font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-5xl lg:text-[58px]">
-              Achetez malin,
-              <br />
-              vendez librement
+              {tr("hero.title")}
             </h1>
             <p className="mt-5 max-w-[420px] text-[14px] leading-relaxed text-white/65">
-              Mode, tech, maison et artisanat : des créateurs vérifiés, un paiement sécurisé et une livraison suivie partout en Europe.
+              {tr("hero.subtitle")}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/products"
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[13px] font-semibold text-[#0b0b0f] transition hover:bg-white/90"
               >
-                Découvrir la boutique <ArrowRight className="h-4 w-4" />
+                {tr("hero.cta")} <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/become-a-seller"
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-[13px] font-semibold text-white transition hover:bg-white/10"
               >
-                Vendre sur Akeemarket
+                {tr("hero.cta2")}
               </Link>
             </div>
             <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-4">
               {[
-                { icon: Truck, label: "Livraison suivie" },
-                { icon: ShieldCheck, label: "Paiement sécurisé" },
-                { icon: BadgeCheck, label: "Vendeurs vérifiés" },
+                { icon: Truck, label: tr("home.trust1") },
+                { icon: ShieldCheck, label: tr("home.trust2") },
+                { icon: BadgeCheck, label: tr("home.trust3") },
               ].map((f) => (
                 <li key={f.label} className="flex items-center gap-2.5">
                   <span className="grid h-9 w-9 place-items-center rounded-full border border-white/20">
