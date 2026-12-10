@@ -52,8 +52,8 @@ export default async function ProductPage({ params, searchParams }: { params: { 
     <div className="container-page py-8">
       <Breadcrumbs
         items={[
-          { label: "Accueil", href: "/" },
-          { label: "Catalogue", href: "/products" },
+          { label: tr("nav.home"), href: "/" },
+          { label: tr("nav.catalog"), href: "/products" },
           ...(product.category.parent ? [{ label: product.category.parent.name, href: `/products?category=${product.category.parent.slug}` }] : []),
           { label: product.category.name, href: `/products?category=${product.category.slug}` },
           { label: product.name },
@@ -68,15 +68,15 @@ export default async function ProductPage({ params, searchParams }: { params: { 
             <Link href={vendorHref} className="text-xs font-semibold uppercase tracking-wide text-brand-600 hover:underline dark:text-brand-300">
               {product.vendor.shopName}
             </Link>
-            {product.vendor.status === "APPROVED" && <Badge tone="success"><BadgeCheck className="h-3 w-3" /> Vendeur vérifié</Badge>}
+            {product.vendor.status === "APPROVED" && <Badge tone="success"><BadgeCheck className="h-3 w-3" /> {tr("product.verifiedSeller")}</Badge>}
           </div>
           <h1 className="mt-2 font-heading text-2xl font-bold leading-tight sm:text-3xl">{product.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <StarRating value={product.rating} showValue count={product.reviewCount} />
             <span className="text-xs text-slate-400">·</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{product.sold} vendus</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{product.sold} {tr("product.sold")}</span>
             <span className="text-xs text-slate-400">·</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{product.views} vues</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{product.views} {tr("product.views")}</span>
           </div>
 
           <div className="mt-4 flex items-end gap-3">
@@ -95,10 +95,10 @@ export default async function ProductPage({ params, searchParams }: { params: { 
 
           <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
             {[
-              { icon: Truck, text: "Livraison 3-5 jours" },
-              { icon: RotateCcw, text: "Retour sous 14 jours" },
-              { icon: ShieldCheck, text: "Paiement sécurisé" },
-              { icon: PackageCheck, text: product.stock > 0 ? `${product.stock} en stock` : "Rupture de stock" },
+              { icon: Truck, text: tr("product.shippingDays") },
+              { icon: RotateCcw, text: tr("product.returnDays") },
+              { icon: ShieldCheck, text: tr("product.securePayment") },
+              { icon: PackageCheck, text: product.stock > 0 ? `${product.stock} ${tr("product.inStockCount")}` : tr("product.outOfStockShort") },
             ].map((f) => (
               <span key={f.text} className="flex items-center gap-2 rounded-lg bg-mist px-2.5 py-2 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                 <f.icon className="h-4 w-4 text-brand-600 dark:text-brand-300" /> {f.text}
@@ -115,11 +115,11 @@ export default async function ProductPage({ params, searchParams }: { params: { 
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="back" value={back} />
               <button className="flex items-center gap-2 text-slate-600 hover:text-action-500 dark:text-slate-300">
-                <Heart className={wished ? "h-4 w-4 fill-action-500 text-action-500" : "h-4 w-4"} /> {wished ? "Dans mes favoris" : tr("product.wishlist")}
+                <Heart className={wished ? "h-4 w-4 fill-action-500 text-action-500" : "h-4 w-4"} /> {wished ? tr("product.inWishlist") : tr("product.wishlist")}
               </button>
             </form>
             <Link href={`/account/messages?vendor=${product.vendorId}`} className="flex items-center gap-2 text-slate-600 hover:text-brand-600 dark:text-slate-300">
-              <MessageCircle className="h-4 w-4" /> Poser une question
+              <MessageCircle className="h-4 w-4" /> {tr("product.askQuestion")}
             </Link>
           </div>
         </div>
@@ -142,19 +142,19 @@ export default async function ProductPage({ params, searchParams }: { params: { 
             <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
               <div className="rounded-lg bg-mist py-2 dark:bg-slate-950">
                 <p className="font-bold text-brand-700 dark:text-brand-200">98 %</p>
-                <p className="text-slate-500 dark:text-slate-400">positifs</p>
+                <p className="text-slate-500 dark:text-slate-400">{tr("product.positive")}</p>
               </div>
               <div className="rounded-lg bg-mist py-2 dark:bg-slate-950">
                 <p className="font-bold text-brand-700 dark:text-brand-200">&lt; 24 h</p>
-                <p className="text-slate-500 dark:text-slate-400">réponse</p>
+                <p className="text-slate-500 dark:text-slate-400">{tr("product.response")}</p>
               </div>
             </div>
-            <Link href={vendorHref} className="btn-outline mt-3 w-full">Voir la boutique</Link>
+            <Link href={vendorHref} className="btn-outline mt-3 w-full">{tr("product.viewShop")}</Link>
           </div>
 
           <div className="rounded-2xl border border-success-200 bg-success-50 p-4 text-xs text-success-800 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-200">
-            <p className="font-semibold">Politique de retour</p>
-            <p className="mt-1 leading-relaxed">{product.vendor.returnPolicy ?? "Retour accepté sous 14 jours."}</p>
+            <p className="font-semibold">{tr("product.returnPolicy")}</p>
+            <p className="mt-1 leading-relaxed">{product.vendor.returnPolicy ?? tr("product.returnAccepted")}</p>
           </div>
         </aside>
       </div>
@@ -167,24 +167,24 @@ export default async function ProductPage({ params, searchParams }: { params: { 
             {product.description}
           </div>
           <dl className="mt-6 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">Marque</dt><dd className="font-medium">{product.brand}</dd></div>
-            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">Catégorie</dt><dd className="font-medium">{product.category.name}</dd></div>
-            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">Référence</dt><dd className="font-mono text-xs">{product.id.slice(-8).toUpperCase()}</dd></div>
-            <div className="flex justify-between gap-4 py-1"><dt className="text-slate-500">Expédié depuis</dt><dd className="font-medium">{product.vendor.country}</dd></div>
+            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">{tr("product.brand")}</dt><dd className="font-medium">{product.brand}</dd></div>
+            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">{tr("common.category")}</dt><dd className="font-medium">{product.category.name}</dd></div>
+            <div className="flex justify-between gap-4 border-b border-slate-100 py-1 dark:border-slate-800"><dt className="text-slate-500">{tr("product.reference")}</dt><dd className="font-mono text-xs">{product.id.slice(-8).toUpperCase()}</dd></div>
+            <div className="flex justify-between gap-4 py-1"><dt className="text-slate-500">{tr("product.shippedFrom")}</dt><dd className="font-medium">{product.vendor.country}</dd></div>
           </dl>
         </div>
 
         <div id="avis">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-lg font-bold">Avis ({product.reviews.length})</h2>
+            <h2 className="font-heading text-lg font-bold">{tr("product.reviewsTitle")} ({product.reviews.length})</h2>
             <StarRating value={product.rating} showValue />
           </div>
 
-          {searchParams.review && <Alert tone="success">Merci, votre avis a été enregistré.</Alert>}
-          {searchParams.error && <Alert>Votre commentaire est trop court.</Alert>}
+          {searchParams.review && <Alert tone="success">{tr("product.reviewThanks")}</Alert>}
+          {searchParams.error && <Alert>{tr("product.commentTooShort")}</Alert>}
 
           <div className="space-y-3">
-            {product.reviews.length === 0 && <p className="text-sm text-slate-500">Soyez le premier à donner votre avis.</p>}
+            {product.reviews.length === 0 && <p className="text-sm text-slate-500">{tr("product.beFirstReview")}</p>}
             {product.reviews.map((r) => (
               <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between gap-2">
@@ -192,11 +192,11 @@ export default async function ProductPage({ params, searchParams }: { params: { 
                   <span className="text-[11px] text-slate-400">{dateLabel(r.createdAt)}</span>
                 </div>
                 <StarRating value={r.rating} size={12} />
-                {r.verified && <span className="mt-1 inline-block rounded-full bg-success-50 px-2 py-0.5 text-[10px] font-semibold text-success-700 dark:bg-success-500/15 dark:text-success-300">Achat vérifié</span>}
+                {r.verified && <span className="mt-1 inline-block rounded-full bg-success-50 px-2 py-0.5 text-[10px] font-semibold text-success-700 dark:bg-success-500/15 dark:text-success-300">{tr("product.verifiedPurchase")}</span>}
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{r.comment}</p>
                 {r.reply && (
                   <div className="mt-2 rounded-lg bg-mist p-2.5 text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
-                    <span className="font-semibold text-brand-700 dark:text-brand-300">Réponse du vendeur : </span>
+                    <span className="font-semibold text-brand-700 dark:text-brand-300">{tr("product.sellerReply")} </span>
                     {r.reply}
                   </div>
                 )}
@@ -205,15 +205,15 @@ export default async function ProductPage({ params, searchParams }: { params: { 
           </div>
 
           <div className="card mt-4 p-4">
-            <p className="font-heading text-sm font-bold">Donner mon avis</p>
+            <p className="font-heading text-sm font-bold">{tr("product.giveReview")}</p>
             {session ? (
               <>
-                {!purchased && <p className="mt-1 text-xs text-amber-600">Seuls les achats vérifiés sont marqués. Votre avis reste visible.</p>}
+                {!purchased && <p className="mt-1 text-xs text-amber-600">{tr("product.verifiedNote")}</p>}
                 <form action={addReviewAction} className="mt-3 space-y-3">
                   <input type="hidden" name="productId" value={product.id} />
                   <input type="hidden" name="slug" value={product.slug} />
                   <fieldset>
-                    <legend className="label">Votre note</legend>
+                    <legend className="label">{tr("product.yourRating")}</legend>
                     <div className="flex gap-1">
                       {[5, 4, 3, 2, 1].map((n) => (
                         <label key={n} className="cursor-pointer">
@@ -224,12 +224,12 @@ export default async function ProductPage({ params, searchParams }: { params: { 
                     </div>
                   </fieldset>
                   <textarea name="comment" rows={3} required minLength={5} placeholder="Votre expérience avec ce produit…" className="input" />
-                  <button className="btn-dark w-full">Publier mon avis</button>
+                  <button className="btn-dark w-full">{tr("product.publishReview")}</button>
                 </form>
               </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
-                <Link href={`/login?next=${encodeURIComponent(back)}`} className="link">Connectez-vous</Link> pour laisser un avis.
+                <Link href={`/login?next=${encodeURIComponent(back)}`} className="link">{tr("auth.signIn")}</Link> {tr("product.loginToReview")}
               </p>
             )}
           </div>
