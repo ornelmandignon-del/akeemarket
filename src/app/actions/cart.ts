@@ -25,13 +25,15 @@ export async function addToCartAction(formData: FormData) {
   if (!product || product.status !== "ACTIVE") redirect(`${back}?error=indisponible`);
 
   const variant = variantId ? product.variants.find((v) => v.id === variantId) : undefined;
+  // A product without variants is sold from its own stock, so the check must
+  // apply to it too: no line goes in the cart when the stock is zero.
   const stock = variant ? variant.stock : product.stock;
-  if (variant && stock <= 0) redirect(`${back}?error=stock`);
+  if (stock <= 0) redirect(`${back}?error=stock`);
 
   const cart = await readCart();
   const line = cart.find((l) => l.productId === productId && (l.variantId ?? "") === (variantId ?? ""));
   if (line) line.qty = Math.min(MAX_QTY, stock, line.qty + qty);
-  else cart.push({ productId, variantId, qty: Math.min(stock || 1, qty) });
+  else cart.push({ productId, variantId, qty: Math.min(stock, qty) });
   await writeCart(cart);
   revalidatePath("/", "layout");
   if (String(formData.get("mode") ?? "") === "buy") redirect("/checkout");
