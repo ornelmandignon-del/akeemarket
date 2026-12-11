@@ -7,12 +7,16 @@ import { formatPrice } from "@/lib/utils";
 
 type Variant = { id: string; name: string; value: string; price: number | null; stock: number };
 
-export function AddToCart({ productId, price, stock, variants, back }: { productId: string; price: number; stock: number; variants: Variant[]; back: string }) {
+const MAX_QTY = 99;
+
+export function AddToCart({ productId, price, stock, tracked, variants, back }: { productId: string; price: number; stock: number; tracked: boolean; variants: Variant[]; back: string }) {
   const [variantId, setVariantId] = useState<string>(variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const selected = variants.find((v) => v.id === variantId);
   const unit = selected?.price ?? price;
-  const max = Math.max(1, selected ? selected.stock : stock);
+  const available = selected ? selected.stock : stock;
+  const quantityKnown = Boolean(selected) || tracked;
+  const max = quantityKnown ? Math.max(1, available) : MAX_QTY;
   const names = [...new Set(variants.map((v) => v.name))];
 
   return (
@@ -57,7 +61,7 @@ export function AddToCart({ productId, price, stock, variants, back }: { product
             <Plus className="h-4 w-4" />
           </button>
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{max} disponibles</p>
+        {quantityKnown && <p className="text-sm text-slate-500 dark:text-slate-400">{max} disponibles</p>}
         <p className="ml-auto font-heading text-lg font-bold text-brand-700 dark:text-white">{formatPrice(unit * qty)}</p>
       </div>
 

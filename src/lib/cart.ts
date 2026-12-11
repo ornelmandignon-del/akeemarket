@@ -13,6 +13,7 @@ export type CartLine = {
   price: number;
   image: string;
   stock: number;
+  stockTracked: boolean;
   vendorId: string;
   vendorName: string;
   vendorSlug: string;
@@ -84,6 +85,7 @@ export async function getCartDetails() {
       price: variant?.price ?? p.price,
       image: parseImages(p.images)[0] ?? "",
       stock: variant?.stock ?? p.stock,
+      stockTracked: variant ? true : p.stockTracked,
       vendorId: p.vendorId,
       vendorName: p.vendor.shopName,
       vendorSlug: p.vendor.slug,
@@ -99,13 +101,15 @@ function computeTotals(lines: { price: number; qty: number; vendorId: string }[]
     const vendorTotal = lines.filter((l) => l.vendorId === v).reduce((x, l) => x + l.price * l.qty, 0);
     return s + (vendorTotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_PER_VENDOR);
   }, 0);
-  const tax = Math.round(subtotal * TAX_RATE);
+  // Prices are TTC (see the sales terms): the tax is already inside the goods
+  // amount, so the total is goods plus shipping, and the tax is only shown.
+  const tax = Math.round((subtotal * TAX_RATE) / (1 + TAX_RATE));
   return {
     subtotal: round(subtotal),
     shipping: round(shipping),
     tax,
     discount: 0,
-    total: round(subtotal + shipping + tax),
+    total: round(subtotal + shipping),
     coupon: null,
   };
 }
@@ -123,16 +127,17 @@ export async function applyCouponToTotals(totals: CartTotals, subtotal: number):
 
 /**
  * The discount comes off the goods before VAT: the tax drops with the discount,
- * so cart, checkout and invoice all show the same taxable base.
+ * so cart, checkout and invoice all show the same taxable base. Prices are TTC,
+ * so the reduced goods amount drives both the tax part and the total.
  */
 function withDiscount(totals: CartTotals, amount: number, code: string): CartTotals {
   const taxable = Math.max(0, totals.subtotal - amount);
-  const tax = Math.round(taxable * TAX_RATE);
+  const tax = Math.round((taxable * TAX_RATE) / (1 + TAX_RATE));
   return {
     ...totals,
     tax,
     discount: amount,
-    total: round(taxable + totals.shipping + tax),
+    total: round(taxable + totals.shipping),
     coupon: { code, amount },
   };
 }

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin-shell";
 import { Alert, StatusPill } from "@/components/ui";
 import { setVendorStatusAction } from "@/app/actions/admin";
-import { formatPrice } from "@/lib/utils";
+import { DEFAULT_VENDOR_LOGO, formatPrice } from "@/lib/utils";
 
 export const metadata = { title: "Vendeurs" };
 
@@ -27,7 +27,7 @@ export default async function AdminVendorsPage(props: { searchParams: Promise<{ 
                 <td>
                   <div className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={v.logo ?? ""} alt="" className="h-8 w-8 rounded-lg object-cover" />
+                    <img src={v.logo || DEFAULT_VENDOR_LOGO} alt="" className="h-8 w-8 rounded-lg object-cover" />
                     <div>
                       <Link href={`/vendors/${v.slug}`} className="text-sm font-medium hover:text-brand-600">{v.shopName}</Link>
                       <p className="text-[11px] text-slate-500">{v.city}, {v.country} · {v.commission} %</p>

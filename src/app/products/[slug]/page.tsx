@@ -10,7 +10,7 @@ import { AddToCart } from "@/components/add-to-cart";
 import { ProductCard } from "@/components/product-card";
 import { Badge, Breadcrumbs, SectionHeader, StarRating, Alert } from "@/components/ui";
 import { toggleWishlistAction, addReviewAction } from "@/app/actions/account";
-import { dateLabel, formatPrice, parseImages } from "@/lib/utils";
+import { dateLabel, DEFAULT_VENDOR_LOGO, formatPrice, parseImages } from "@/lib/utils";
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const params = await props.params;
@@ -103,7 +103,15 @@ export default async function ProductPage(
               { icon: Truck, text: tr("product.shippingDays") },
               { icon: RotateCcw, text: tr("product.returnDays") },
               { icon: ShieldCheck, text: tr("product.securePayment") },
-              { icon: PackageCheck, text: product.stock > 0 ? `${product.stock} ${tr("product.inStockCount")}` : tr("product.outOfStockShort") },
+              {
+                icon: PackageCheck,
+                text:
+                  product.stock <= 0
+                    ? tr("product.outOfStockShort")
+                    : product.stockTracked
+                      ? `${product.stock} ${tr("product.inStockCount")}`
+                      : tr("product.inStock"),
+              },
             ].map((f) => (
               <span key={f.text} className="flex items-center gap-2 rounded-lg bg-mist px-2.5 py-2 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                 <f.icon className="h-4 w-4 text-brand-600 dark:text-brand-300" /> {f.text}
@@ -112,7 +120,7 @@ export default async function ProductPage(
           </div>
 
           <div className="mt-5">
-            <AddToCart productId={product.id} price={product.price} stock={product.stock} variants={product.variants} back={back} />
+            <AddToCart productId={product.id} price={product.price} stock={product.stock} tracked={product.stockTracked} variants={product.variants} back={back} />
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3 text-sm">
@@ -135,7 +143,7 @@ export default async function ProductPage(
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{tr("product.soldBy")}</p>
             <Link href={vendorHref} className="mt-2 flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={product.vendor.logo ?? ""} alt="" className="h-11 w-11 rounded-xl object-cover" />
+              <img src={product.vendor.logo || DEFAULT_VENDOR_LOGO} alt="" className="h-11 w-11 rounded-xl object-cover" />
               <span>
                 <span className="flex items-center gap-1 text-sm font-bold text-ink dark:text-white">
                   {product.vendor.shopName} <BadgeCheck className="h-4 w-4 text-success-500" />

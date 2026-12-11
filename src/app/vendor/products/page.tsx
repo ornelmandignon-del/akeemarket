@@ -23,7 +23,12 @@ export default async function VendorProductsPage(
     <VendorShell
       title="Mes produits"
       subtitle={`${products.length} produit(s) dans votre catalogue`}
-      action={<Link href="/vendor/products/new" className="btn-primary !py-2 !text-xs"><Plus className="h-3.5 w-3.5" /> Nouveau produit</Link>}
+      action={
+        <div className="flex gap-2">
+          <Link href="/vendor/products/import" className="btn-outline !py-2 !text-xs">Importer un CSV</Link>
+          <Link href="/vendor/products/new" className="btn-primary !py-2 !text-xs"><Plus className="h-3.5 w-3.5" /> Nouveau produit</Link>
+        </div>
+      }
     >
       {searchParams.saved && <div className="mb-4"><Alert tone="success">Produit enregistré.</Alert></div>}
       {searchParams.deleted && <div className="mb-4"><Alert tone="success">Produit supprimé.</Alert></div>}
@@ -57,7 +62,11 @@ export default async function VendorProductsPage(
                   <td className="text-xs text-slate-500">{p.category.name}</td>
                   <td className="font-semibold">{formatPrice(p.price)}</td>
                   <td>
-                    <span className={p.stock === 0 ? "text-red-600" : p.stock <= 5 ? "text-amber-600" : ""}>{p.stock}</span>
+                    {p.stockTracked ? (
+                      <span className={p.stock === 0 ? "text-red-600" : p.stock <= 5 ? "text-amber-600" : ""}>{p.stock}</span>
+                    ) : (
+                      <span className="text-slate-400" title="La source ne donne pas de quantité">—</span>
+                    )}
                   </td>
                   <td><StatusPill status={p.status} /></td>
                   <td>

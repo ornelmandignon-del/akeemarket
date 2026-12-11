@@ -26,6 +26,18 @@ export default async function ProductsPage(props: { searchParams: Promise<SP> })
   const category = searchParams.category
     ? await prisma.category.findUnique({ where: { slug: searchParams.category }, include: { children: true } })
     : null;
+
+  // Chemin complet : on remonte la hiérarchie jusqu'à la racine.
+  const ancestry: { name: string; slug: string }[] = [];
+  for (let parentId = category?.parentId ?? null; parentId; ) {
+    const parent = await prisma.category.findUnique({
+      where: { id: parentId },
+      select: { name: true, slug: true, parentId: true },
+    });
+    if (!parent) break;
+    ancestry.unshift({ name: parent.name, slug: parent.slug });
+    parentId = parent.parentId;
+  }
   const categoryIds = category ? [category.id, ...category.children.map((c) => c.id)] : undefined;
   const vendor = searchParams.vendor ? await prisma.vendor.findUnique({ where: { slug: searchParams.vendor } }) : null;
 
@@ -64,7 +76,14 @@ export default async function ProductsPage(props: { searchParams: Promise<SP> })
 
   return (
     <div className="container-page py-8">
-      <Breadcrumbs items={[{ label: tr("nav.home"), href: "/" }, { label: tr("nav.catalog"), href: "/products" }, ...(category ? [{ label: category.name }] : [])]} />
+      <Breadcrumbs
+        items={[
+          { label: tr("nav.home"), href: "/" },
+          { label: tr("nav.catalog"), href: "/products" },
+          ...ancestry.map((item) => ({ label: item.name, href: `/products?category=${item.slug}` })),
+          ...(category ? [{ label: category.name }] : []),
+        ]}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-bold sm:text-3xl">{q ? `${tr("products.resultsFor")} « ${q} »` : category ? category.name : tr("products.allCatalog")}</h1>
@@ -161,7 +180,7 @@ export default async function ProductsPage(props: { searchParams: Promise<SP> })
             <div className="mb-4 flex flex-wrap gap-2">
               {activeFilters.map(([k, v]) => (
                 <Link key={k} href={`/products?${new URLSearchParams(Object.entries(searchParams).filter(([key, val]) => key !== k && key !== "page" && val) as [string, string][]).toString()}`} className="pill bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200">
-                  {k}: {v} <X className="h-3 w-3" />
+                  {k === "category" && category ? category.name : `${k}: ${v}`} <X className="h-3 w-3" />
                 </Link>
               ))}
             </div>

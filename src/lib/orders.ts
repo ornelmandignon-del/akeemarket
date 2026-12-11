@@ -95,11 +95,13 @@ async function restockItems(tx: Prisma.TransactionClient, items: OrderItem[]) {
     if (item.variantId) variantQuantities.set(item.variantId, (variantQuantities.get(item.variantId) ?? 0) + item.qty);
   }
   for (const [productId, qty] of quantities) {
-    const product = await tx.product.findUnique({ where: { id: productId }, select: { sold: true } });
+    const product = await tx.product.findUnique({ where: { id: productId }, select: { sold: true, stockTracked: true } });
     if (!product) continue;
     await tx.product.update({
       where: { id: productId },
-      data: { stock: { increment: qty }, sold: { decrement: Math.min(qty, product.sold) } },
+      data: product.stockTracked
+        ? { stock: { increment: qty }, sold: { decrement: Math.min(qty, product.sold) } }
+        : { sold: { decrement: Math.min(qty, product.sold) } },
     });
   }
   for (const [variantId, qty] of variantQuantities) {

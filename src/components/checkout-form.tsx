@@ -207,7 +207,7 @@ export function CheckoutForm({
           <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
             <div className="flex justify-between"><dt className="text-slate-500">Sous-total</dt><dd>{formatPrice(subtotal)}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Livraison</dt><dd>{shipping + express === 0 ? "Offerte" : formatPrice(shipping + express)}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">TVA</dt><dd>{formatPrice(tax)}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">dont TVA</dt><dd>{formatPrice(tax)}</dd></div>
             {discount > 0 && <div className="flex justify-between text-emerald-600"><dt>Remise</dt><dd>-{formatPrice(discount)}</dd></div>}
             <div className="flex justify-between border-t border-slate-200 pt-2 font-bold dark:border-slate-800"><dt>Total</dt><dd>{formatPrice(grandTotal)}</dd></div>
           </dl>

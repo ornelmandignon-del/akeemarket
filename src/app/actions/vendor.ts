@@ -2,10 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getSession, requireUser, audit } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { buildProductSearchText } from "@/lib/product-search";
+import { buildImportRows, IMPORT_REPORT_COOKIE, MAX_BYTES, type ImportCookieReport } from "@/lib/product-import";
 import { changeOrderStatusAsVendor } from "@/lib/orders";
 import { sendOrderShippedEmail } from "@/lib/mail";
 
@@ -44,6 +46,7 @@ export async function saveProductAction(formData: FormData) {
     price,
     comparePrice,
     stock,
+    stockTracked: true, // le vendeur saisit une quantité réelle
     categoryId,
     brand: String(formData.get("brand") ?? vendor.shopName),
     status: String(formData.get("status") ?? "DRAFT") === "ACTIVE" ? "ACTIVE" : "DRAFT",
@@ -69,6 +72,68 @@ export async function saveProductAction(formData: FormData) {
   await audit("PRODUCT_CREATED", "Product", session.id, created.id);
   revalidatePath("/vendor/products");
   redirect(`/vendor/products?saved=1`);
+}
+
+const IMPORT_PAGE = "/vendor/products/import";
+
+function saveImportReport(report: ImportCookieReport) {
+  cookies().set(IMPORT_REPORT_COOKIE, encodeURIComponent(JSON.stringify(report)), {
+    path: IMPORT_PAGE,
+    maxAge: 300,
+    httpOnly: true,
+    sameSite: "lax",
+  });
+}
+
+/**
+ * Create products from a CSV file for the signed-in vendor.
+ * Nothing is written when a row is invalid: the valid rows are created and the
+ * refused rows come back with their line number.
+ */
+export async function importProductsAction(formData: FormData) {
+  const { session, vendor } = await myVendor();
+  const mode: "import" = "import";
+  const fail = (message: string): never => {
+    saveImportReport({ mode, valid: 0, imported: 0, failed: 0, errors: [], truncated: false, message });
+    redirect(IMPORT_PAGE);
+  };
+
+  const raw = formData.get("file");
+  if (!(raw instanceof File) || raw.size === 0) fail("Choisissez un fichier CSV.");
+  const file = raw as File;
+  if (file.size > MAX_BYTES) fail("Fichier trop gros : 1 Mo maximum.");
+
+  const [csvText, categories, existing] = await Promise.all([
+    file.text(),
+    prisma.category.findMany({ select: { id: true, name: true } }),
+    prisma.product.findMany({ where: { vendorId: vendor.id }, select: { name: true, slug: true } }),
+  ]);
+
+  const report = buildImportRows(csvText, { categories, existing, vendorName: vendor.shopName });
+  if (report.error) fail(report.error);
+
+  const base: Omit<ImportCookieReport, "imported"> = {
+    mode,
+    valid: report.rows.length,
+    failed: report.errors.length,
+    errors: report.errors.slice(0, 20),
+    truncated: report.errors.length > 20,
+  };
+
+  if (report.rows.length === 0) {
+    saveImportReport({ ...base, imported: 0 });
+    redirect(IMPORT_PAGE);
+  }
+
+  const created = await prisma.$transaction(
+    report.rows.map((row) => prisma.product.create({ data: { ...row.data, vendorId: vendor.id } })),
+  );
+  await audit("PRODUCTS_IMPORTED", "Product", session.id, vendor.id, `${created.length} produits`);
+  revalidatePath("/vendor/products");
+  revalidatePath("/products");
+
+  saveImportReport({ ...base, imported: created.length });
+  redirect(IMPORT_PAGE);
 }
 
 export async function deleteProductAction(formData: FormData) {

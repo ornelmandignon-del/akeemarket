@@ -128,6 +128,7 @@ model Product {
   price            Int
   comparePrice     Int?
   stock            Int      @default(0)
+  stockTracked     Boolean  @default(true) // false : seule la disponibilité est connue
   images           String   @default("[]") // JSON string array
   brand            String?
   status           String   @default("DRAFT") // DRAFT | ACTIVE | REJECTED | ARCHIVED

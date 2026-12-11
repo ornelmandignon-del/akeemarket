@@ -29,11 +29,13 @@ export async function addToCartAction(formData: FormData) {
   // apply to it too: no line goes in the cart when the stock is zero.
   const stock = variant ? variant.stock : product.stock;
   if (stock <= 0) redirect(`${back}?error=stock`);
+  // Quantité inconnue (fiche importée) : la disponibilité suffit, pas de plafond de 25.
+  const cap = variant || product.stockTracked ? stock : MAX_QTY;
 
   const cart = await readCart();
   const line = cart.find((l) => l.productId === productId && (l.variantId ?? "") === (variantId ?? ""));
-  if (line) line.qty = Math.min(MAX_QTY, stock, line.qty + qty);
-  else cart.push({ productId, variantId, qty: Math.min(stock, qty) });
+  if (line) line.qty = Math.min(MAX_QTY, cap, line.qty + qty);
+  else cart.push({ productId, variantId, qty: Math.min(cap, qty) });
   await writeCart(cart);
   revalidatePath("/", "layout");
   if (String(formData.get("mode") ?? "") === "buy") redirect("/checkout");
@@ -46,10 +48,11 @@ export async function updateQtyAction(formData: FormData) {
   const qty = Number(formData.get("qty") ?? 1);
   const product = await prisma.product.findUnique({ where: { id: productId }, include: { variants: true } });
   const variant = variantId ? product?.variants.find((v) => v.id === variantId) : undefined;
-  const available = variant ? variant.stock : (product?.stock ?? 0);
+  const inStock = variant ? variant.stock : (product?.stock ?? 0);
+  const cap = variant || product?.stockTracked ? inStock : MAX_QTY;
   let cart = await readCart();
-  if (qty <= 0 || available <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
-  else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty, available) } : l));
+  if (qty <= 0 || inStock <= 0) cart = cart.filter((l) => !(l.productId === productId && (l.variantId ?? "") === (variantId ?? "")));
+  else cart = cart.map((l) => (l.productId === productId && (l.variantId ?? "") === (variantId ?? "") ? { ...l, qty: Math.min(MAX_QTY, qty, cap) } : l));
   await writeCart(cart);
   revalidatePath("/cart");
   revalidatePath("/checkout");

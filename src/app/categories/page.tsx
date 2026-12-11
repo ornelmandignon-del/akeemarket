@@ -7,7 +7,27 @@ export const metadata = { title: "Catégories" };
 
 export default async function CategoriesPage() {
   const { tr } = await getT();
-  const categories = await prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, include: { children: true, _count: { select: { products: true } } } });
+  const [categories, tree, grouped] = await Promise.all([
+    prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, include: { children: true } }),
+    prisma.category.findMany({ select: { id: true, parentId: true } }),
+    prisma.product.groupBy({ by: ["categoryId"], _count: { _all: true } }),
+  ]);
+
+  // Compteur de branche : le produit compte pour sa catégorie et pour tous ses parents.
+  const direct = new Map(grouped.map((row) => [row.categoryId, row._count._all]));
+  const childrenOf = new Map<string, string[]>();
+  for (const category of tree) {
+    if (!category.parentId) continue;
+    childrenOf.set(category.parentId, [...(childrenOf.get(category.parentId) ?? []), category.id]);
+  }
+  const branchTotals = new Map<string, number>();
+  const totalFor = (id: string): number => {
+    const cached = branchTotals.get(id);
+    if (cached !== undefined) return cached;
+    const total = (direct.get(id) ?? 0) + (childrenOf.get(id) ?? []).reduce((sum, child) => sum + totalFor(child), 0);
+    branchTotals.set(id, total);
+    return total;
+  };
 
   return (
     <div className="container-page py-8">
@@ -24,7 +44,7 @@ export default async function CategoriesPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-brand-900/80 to-transparent" />
               <div className="absolute bottom-3 left-4 right-4">
                 <h2 className="font-heading text-lg font-bold text-white">{c.name}</h2>
-                <p className="text-xs text-white/70">{c._count.products} {tr("categories.productsCount")}</p>
+                <p className="text-xs text-white/70">{totalFor(c.id)} {tr("categories.productsCount")}</p>
               </div>
             </Link>
             <div className="flex flex-wrap gap-2 p-4">

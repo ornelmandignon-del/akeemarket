@@ -79,7 +79,7 @@ export default async function InvoicePage(props: { params: Promise<{ id: string 
           <dl className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm">
             <div className="flex justify-between"><dt className="text-slate-500">Sous-total</dt><dd>{formatPrice(order.subtotal)}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Livraison</dt><dd>{formatPrice(order.shipping)}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">TVA (20 %)</dt><dd>{formatPrice(order.tax)}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">dont TVA (20 %)</dt><dd>{formatPrice(order.tax)}</dd></div>
             {order.discount > 0 && <div className="flex justify-between"><dt className="text-slate-500">Remise</dt><dd>-{formatPrice(order.discount)}</dd></div>}
             <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold"><dt>Total TTC</dt><dd>{formatPrice(order.total)}</dd></div>
           </dl>

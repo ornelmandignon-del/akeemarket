@@ -33,7 +33,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem('akee-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
+// Light is the default theme: the dark class is added only when the visitor chose it.
+const themeScript = `(function(){try{var t=localStorage.getItem('akee-theme');if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [session, locale, categories] = await Promise.all([

@@ -6,6 +6,13 @@ import type { Prisma } from "@prisma/client";
  * the same last unit. Returns false when the stock is too low.
  */
 export async function takeStock(tx: Prisma.TransactionClient, productId: string, qty: number) {
+  // Quantité inconnue : seule la disponibilité compte, le nombre ne bouge pas.
+  const untracked = await tx.product.updateMany({
+    where: { id: productId, stockTracked: false, stock: { gt: 0 } },
+    data: { sold: { increment: qty } },
+  });
+  if (untracked.count === 1) return true;
+
   const result = await tx.product.updateMany({
     where: { id: productId, stock: { gte: qty } },
     data: { stock: { decrement: qty }, sold: { increment: qty } },

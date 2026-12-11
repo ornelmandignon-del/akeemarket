@@ -3,6 +3,7 @@ import { BarChart3, MessageSquare, Package, ReceiptText, Settings, ShoppingCart,
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DashboardShell, type NavItem } from "@/components/dashboard/shell";
+import { DEFAULT_VENDOR_LOGO } from "@/lib/utils";
 
 const nav: NavItem[] = [
   { href: "/vendor", label: "Tableau de bord", icon: <BarChart3 className="h-4 w-4" />, exact: true },
@@ -29,7 +30,7 @@ export async function VendorShell({ children, title, subtitle, action }: { child
       title={title}
       subtitle={subtitle}
       nav={nav}
-      user={{ name: vendor.shopName, email: session.email, avatar: vendor.logo }}
+      user={{ name: vendor.shopName, email: session.email, avatar: vendor.logo || DEFAULT_VENDOR_LOGO }}
       badge={vendor.status === "APPROVED" ? "Boutique vérifiée" : `Statut : ${vendor.status}`}
       action={action}
     >

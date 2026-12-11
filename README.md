@@ -42,9 +42,69 @@ Codes promo de démo : `BIENVENUE10` (−10 % dès 30 €), `AKEE20` (−20 € 
 | `npm test` | Tests unitaires (node:test + tsx) |
 | `npm run db:push` | Synchronise le schéma Prisma |
 | `npm run db:migrate` | Crée une migration Prisma |
-| `npm run db:seed` | Réinitialise et remplit la base de démo |
+| `npm run db:seed` | Réinitialise et remplit la base de démo (bloqué si un catalogue a été importé) |
 | `npm run db:studio` | Interface Prisma Studio |
+| `npm run catalogue:import` | Importe le catalogue depuis `abt-export/products.csv` (remplace le catalogue actuel) |
+| `npm run categories:prune` | Simplifie l'arbre des catégories (garde les racines et les sous-catégories de 2 produits ou plus) |
+| `npm run catalogue:unpriced` | Liste les fiches sans prix, ou enregistre un prix pour une fiche |
 | `npm run orders:expire` | Annule les commandes non payées de plus de 48 h (à lancer par cron) |
+
+### Catalogue importé et seed
+
+**Import du catalogue**
+
+```bash
+npm run catalogue:import
+```
+
+Le script lit `../abt-export/products.csv` et copie les images de `../abt-export/images` vers `public/img/catalogue`.
+
+Ce qu'il fait :
+- supprime les produits, catégories, avis, favoris et commandes existants ;
+- crée ou réutilise la boutique « Akeemarket Store » ;
+- crée les catégories puis les produits ;
+- élague les catégories trop fines ;
+- crée les fiches sans prix en `DRAFT` ;
+- écrit le réglage `catalogueImported`, qui bloque le seed.
+
+**Élagage des catégories**
+
+```bash
+npm run categories:prune
+```
+
+Garde les catégories racines et les sous-catégories qui portent au moins 2 produits. Les produits des sous-catégories supprimées remontent au parent.
+
+L'import lance cet élagage automatiquement. La commande séparée sert à le relancer seul.
+
+**Fiches sans prix**
+
+Une fiche dont la source n'affiche pas de prix est créée en `DRAFT`, avec un prix à 0. Pour les voir :
+
+```bash
+npm run catalogue:unpriced
+```
+
+Pour enregistrer un prix et publier la fiche :
+
+```bash
+npm run catalogue:unpriced -- --slug=garmin-tactix-8-solar-elite --price=1299 --compare=1499
+```
+
+`--price` est en euros. `--compare` est facultatif : c'est le prix barré, gardé seulement s'il est plus haut que le prix.
+
+`npm run db:seed` efface les produits, les catégories et les commandes. Pour protéger un catalogue importé, deux garde-fous existent :
+
+- `prisma/import-catalogue.ts` écrit le réglage `catalogueImported` dans la base après l'import.
+- `prisma/seed.ts` lit ce réglage. S'il existe, le seed s'arrête avec un message et ne touche à rien.
+
+Pour revenir volontairement aux données de démo, forcez le seed :
+
+```bash
+AKEE_SEED_FORCE=1 npm run db:seed
+```
+
+Un environnement neuf n'a pas ce réglage : le seed s'exécute normalement.
 
 ---
 

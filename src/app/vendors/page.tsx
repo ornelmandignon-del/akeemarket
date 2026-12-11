@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Breadcrumbs, StarRating } from "@/components/ui";
+import { DEFAULT_VENDOR_LOGO } from "@/lib/utils";
 
 export const metadata = { title: "Vendeurs" };
 
@@ -37,7 +38,7 @@ export default async function VendorsPage() {
             <div className="px-4 pb-4">
               <div className="flex items-end justify-between">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={v.logo ?? ""} alt={v.shopName} className="-mt-7 h-14 w-14 rounded-xl border-2 border-white object-cover shadow dark:border-slate-900" />
+                <img src={v.logo || DEFAULT_VENDOR_LOGO} alt={v.shopName} className="-mt-7 h-14 w-14 rounded-xl border-2 border-white object-cover shadow dark:border-slate-900" />
                 <StarRating value={v.rating} size={13} count={v.reviewCount} />
               </div>
               <Link href={`/vendors/${v.slug}`} className="mt-2 flex items-center gap-1 font-heading text-base font-bold hover:text-brand-600 dark:hover:text-brand-300">

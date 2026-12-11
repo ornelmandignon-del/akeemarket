@@ -74,7 +74,7 @@ export default async function CartPage(
                               <input type="hidden" name="variantId" value={l.variantId ?? ""} />
                               <button type="submit" name="qty" value={l.qty - 1} className="px-2.5 py-1 text-slate-500 hover:text-brand-600" aria-label={tr("cart.qtyDecrease")}>−</button>
                               <span className="w-8 text-center text-sm font-semibold">{l.qty}</span>
-                              <button type="submit" name="qty" value={Math.min(l.stock, l.qty + 1)} className="px-2.5 py-1 text-slate-500 hover:text-brand-600" aria-label={tr("cart.qtyIncrease")}>+</button>
+                              <button type="submit" name="qty" value={Math.min(l.stockTracked ? l.stock : 99, l.qty + 1)} className="px-2.5 py-1 text-slate-500 hover:text-brand-600" aria-label={tr("cart.qtyIncrease")}>+</button>
                             </form>
                             <form action={removeFromCartAction}>
                               <input type="hidden" name="productId" value={l.productId} />
@@ -119,7 +119,7 @@ export default async function CartPage(
               <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">{tr("cart.subtotal")}</dt><dd>{formatPrice(finalTotals.subtotal)}</dd></div>
                 <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">{tr("cart.shipping")}</dt><dd>{finalTotals.shipping === 0 ? tr("cart.offered") : formatPrice(finalTotals.shipping)}</dd></div>
-                <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">{tr("cart.tax")} (20 %)</dt><dd>{formatPrice(finalTotals.tax)}</dd></div>
+                <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">dont {tr("cart.tax")} (20 %)</dt><dd>{formatPrice(finalTotals.tax)}</dd></div>
                 {finalTotals.discount > 0 && (
                   <div className="flex justify-between text-emerald-600"><dt>{tr("cart.discount")}</dt><dd>-{formatPrice(finalTotals.discount)}</dd></div>
                 )}

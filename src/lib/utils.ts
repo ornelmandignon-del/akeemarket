@@ -1,5 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 
+/** Avatar neutre pour une boutique sans logo. */
+export const DEFAULT_VENDOR_LOGO = "/img/avatars/default.svg";
+
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
 }

@@ -42,7 +42,7 @@ export default async function AdminProductsPage(props: { searchParams: Promise<{
                 <td className="text-xs">{p.vendor.shopName}</td>
                 <td className="text-xs text-slate-500">{p.category.name}</td>
                 <td className="text-xs font-semibold">{formatPrice(p.price)}</td>
-                <td className="text-xs">{p.stock}</td>
+                <td className="text-xs">{p.stockTracked ? p.stock : "—"}</td>
                 <td><StatusPill status={p.status} /></td>
                 <td>
                   <div className="flex justify-end gap-1.5">

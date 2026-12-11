@@ -2,18 +2,20 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { Facebook, Instagram, Linkedin, Twitter, ArrowUpRight, Smartphone, Play } from "lucide-react";
 import { t, type Locale } from "@/lib/i18n";
+import { prisma } from "@/lib/prisma";
 
-export function Footer({ locale }: { locale: string }) {
+export async function Footer({ locale }: { locale: string }) {
   const L = locale as Locale;
   const tr = (key: Parameters<typeof t>[1]) => t(L, key);
 
-  const shopLinks = [
-    { label: "Mode & Textiles", href: "/products?category=mode-textiles" },
-    { label: "Électronique", href: "/products?category=electronique" },
-    { label: "Maison & Déco", href: "/products?category=maison-deco" },
-    { label: "Beauté & Soins", href: "/products?category=beaute-soins" },
-    { label: "Artisanat", href: "/products?category=artisanat" },
-  ];
+  // Les liens boutique suivent les catégories réellement en base.
+  const categories = await prisma.category.findMany({
+    where: { parentId: null },
+    orderBy: { position: "asc" },
+    select: { name: true, slug: true },
+    take: 5,
+  });
+  const shopLinks = categories.map((c) => ({ label: c.name, href: `/products?category=${c.slug}` }));
 
   const companyLinks = [
     { label: tr("footer.about"), href: "/about" },

@@ -97,7 +97,7 @@ export default async function OrderDetailPage(
             <dl className="mt-3 space-y-1.5 text-sm">
               <div className="flex justify-between"><dt className="text-slate-500">Sous-total</dt><dd>{formatPrice(order.subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">Livraison</dt><dd>{formatPrice(order.shipping)}</dd></div>
-              <div className="flex justify-between"><dt className="text-slate-500">TVA</dt><dd>{formatPrice(order.tax)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">dont TVA</dt><dd>{formatPrice(order.tax)}</dd></div>
               {order.discount > 0 && <div className="flex justify-between text-emerald-600"><dt>Remise {order.couponCode}</dt><dd>-{formatPrice(order.discount)}</dd></div>}
               <div className="flex justify-between border-t border-slate-200 pt-2 font-bold dark:border-slate-800"><dt>Total</dt><dd>{formatPrice(order.total)}</dd></div>
             </dl>

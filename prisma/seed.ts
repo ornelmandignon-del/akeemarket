@@ -56,6 +56,17 @@ const categoryShots: Record<string, string> = {
 };
 
 async function main() {
+  // Garde : ne pas écraser un catalogue importé (voir prisma/import-catalogue.ts).
+  // Un environnement neuf n'a pas ce réglage : le seed reste le comportement par défaut.
+  const imported = await prisma.setting.findUnique({ where: { key: "catalogueImported" } });
+  if (imported && process.env.AKEE_SEED_FORCE !== "1") {
+    console.error("Seed annulé : un catalogue a été importé le " + imported.value + ".");
+    console.error("Ce seed effacerait tous les produits, catégories et commandes.");
+    console.error("Pour effacer ce catalogue et revenir aux données de démo :");
+    console.error("  AKEE_SEED_FORCE=1 npm run db:seed");
+    process.exit(1);
+  }
+
   console.log("🌱  Seed Akeemarket…");
 
   // Clean (order matters)
@@ -373,7 +384,8 @@ async function main() {
     const picks = [createdProducts[i * 3 % 22], createdProducts[(i * 3 + 7) % 22]];
     const subtotal = picks.reduce((s, p, idx) => s + p.price * (idx + 1), 0);
     const shipping = 490;
-    const tax = Math.round(subtotal * 0.2);
+    // Prices are TTC: the tax is included in the goods amount, not added on top.
+    const tax = Math.round((subtotal * 0.2) / 1.2);
     const order = await prisma.order.create({
       data: {
         number: `AK-2026-${1000 + i}`,
@@ -382,7 +394,7 @@ async function main() {
         subtotal,
         shipping,
         tax,
-        total: subtotal + shipping + tax,
+        total: subtotal + shipping,
         shippingAddress: JSON.stringify({ fullName: "Koffi Mensah", line1: "12 rue de la Paix", city: "Paris", postalCode: "75002", country: "France", phone: "+33 6 12 34 56 78" }),
         paymentMethod: i === 2 ? "COD" : "CARD",
         paymentStatus: o.paymentStatus,

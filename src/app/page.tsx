@@ -9,26 +9,15 @@ import { getT } from "@/lib/i18n";
 import { ProductCard } from "@/components/product-card";
 import { subscribeNewsletter } from "@/app/actions/shop";
 
-const collections = [
-  {
-    title: "Mode & Textiles",
-    text: "Wax, bogolan et pièces cousues main.",
-    href: "/products?category=mode-textiles",
-    image: "/img/collection-mode.jpg",
-  },
-  {
-    title: "Tech & Audio",
-    text: "Le son, la montre et les accessoires du quotidien.",
-    href: "/products?category=electronique",
-    image: "/img/collection-tech.jpg",
-  },
-  {
-    title: "Maison & Déco",
-    text: "Des objets chaleureux, faits à la main.",
-    href: "/products?category=maison-deco",
-    image: "/img/collection-maison.jpg",
-  },
-];
+const FALLBACK_COLLECTION_IMAGE = "/img/collection-mode.jpg";
+
+// Photos dédiées à la section « Explorer par catégorie » uniquement.
+const CATEGORY_TILE_PHOTO: Record<string, string> = {
+  electromenagers: "/img/categories/photos/electromenagers.jpg",
+  "training-fitness": "/img/categories/photos/training-fitness.jpg",
+  electronique: "/img/categories/photos/electronique.jpg",
+  divers: "/img/categories/photos/divers.jpg",
+};
 
 export default async function HomePage(props: { searchParams: Promise<{ newsletter?: string }> }) {
   const searchParams = await props.searchParams;
@@ -39,6 +28,28 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
     prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, take: 6 }),
     prisma.product.findMany({ where: { status: "ACTIVE" }, include: { vendor: true }, orderBy: { sold: "desc" }, take: 6 }),
   ]);
+
+  // Une sélection par catégorie racine, pour étoffer l'accueil.
+  const categorySections = (
+    await Promise.all(
+      categories.slice(0, 4).map(async (category) => ({
+        category,
+        products: await prisma.product.findMany({
+          where: { status: "ACTIVE", category: { OR: [{ id: category.id }, { parentId: category.id }] } },
+          include: { vendor: true },
+          orderBy: { sold: "desc" },
+          take: 4,
+        }),
+      })),
+    )
+  ).filter((section) => section.products.length > 0);
+
+  const collections = categories.slice(0, 4).map((c) => ({
+    title: c.name,
+    text: c.description ?? `Notre sélection ${c.name.toLowerCase()}.`,
+    href: `/products?category=${c.slug}`,
+    image: c.image ?? FALLBACK_COLLECTION_IMAGE,
+  }));
 
   const wishlist = session
     ? await prisma.wishlist.findMany({ where: { userId: session.id }, select: { productId: true } })
@@ -123,7 +134,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             >
               <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f3f4f6]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.image ?? ""} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <img src={CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? ""} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               </div>
               <p className="mt-2.5 flex items-center justify-center gap-1 px-0.5 text-center text-[11.5px] font-semibold leading-tight text-ink dark:text-white">
                 <span className="line-clamp-1">{c.name}</span>
@@ -160,42 +171,6 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
         </div>
       </section>
 
-      {/* PROMOS */}
-      <section className="container-page grid gap-3 pt-12 lg:grid-cols-[1.6fr_1fr]">
-        <div className="relative grid overflow-hidden rounded-xl bg-[#eff1f4] sm:grid-cols-[1.1fr_.9fr] dark:bg-slate-900">
-          <div className="relative z-10 p-6 sm:p-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">Offre limitée</p>
-            <h2 className="mt-3 font-heading text-[26px] font-extrabold leading-[1.15] tracking-tight text-ink sm:text-[32px] dark:text-white">
-              Jusqu&apos;à <span className="text-action-500">-40 %</span>
-              <br />
-              sur nos sélections
-            </h2>
-            <p className="mt-2 text-[12.5px] text-slate-500 dark:text-slate-400">Code FLASH15 dès 50 € d&apos;achat, 5 jours seulement.</p>
-            <Link href="/products?promo=1" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#121418] px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-brand-600">
-              Voir les offres <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="relative min-h-[190px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/product-ecouteurs.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#eff1f4] to-transparent dark:from-slate-900" />
-          </div>
-        </div>
-
-        <Link href="/products?category=electronique" className="group relative block min-h-[220px] overflow-hidden rounded-xl bg-brand-800">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/collection-tech.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-50 transition duration-700 group-hover:scale-105" />
-          <div className="absolute inset-0 bg-gradient-to-r from-brand-800 via-brand-800/85 to-transparent" />
-          <div className="relative max-w-[230px] p-6 sm:p-8">
-            <h2 className="font-heading text-[22px] font-extrabold leading-tight text-white">Passez au niveau supérieur</h2>
-            <p className="mt-2 text-[12px] text-white/70">Audio, montres connectées et accessoires certifiés.</p>
-            <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[11.5px] font-semibold text-brand-800">
-              Voir la tech <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
       {/* TRENDING */}
       <section className="container-page pt-12">
         <div className="mb-6 flex items-end justify-between gap-4">
@@ -213,6 +188,26 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
           ))}
         </div>
       </section>
+
+      {/* SECTIONS PAR CATÉGORIE */}
+      {categorySections.map((section) => (
+        <section key={section.category.id} className="container-page pt-12">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-heading text-[22px] font-bold tracking-tight text-ink dark:text-white">{section.category.name}</h2>
+              <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{section.category.description ?? `Notre sélection ${section.category.name.toLowerCase()}.`}</p>
+            </div>
+            <Link href={`/products?category=${section.category.slug}`} className="shrink-0 text-[13px] font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-300">
+              Tout voir →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {section.products.map((p) => (
+              <ProductCard key={p.id} product={p} back="/" wishlisted={wished.has(p.id)} />
+            ))}
+          </div>
+        </section>
+      ))}
 
       {/* TRUST */}
       <section className="container-page pt-10">

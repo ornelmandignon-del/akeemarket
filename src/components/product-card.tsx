@@ -34,7 +34,6 @@ export function ProductCard({ product, back = "/products", wishlisted = false }:
         )}
         <div className="absolute left-2 top-2 flex flex-col gap-1">
           {off > 0 && <span className="rounded bg-action-400 px-1.5 py-0.5 text-[10px] font-bold text-white">-{off}%</span>}
-          {product.stock === 0 && <span className="rounded bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">Épuisé</span>}
         </div>
       </Link>
 
@@ -62,6 +61,9 @@ export function ProductCard({ product, back = "/products", wishlisted = false }:
           <p className="font-heading text-[15px] font-bold text-ink dark:text-white">{formatPrice(product.price)}</p>
           {off > 0 && <p className="text-[11px] text-slate-400 line-through">{formatPrice(product.comparePrice!)}</p>}
         </div>
+        <p className={`mt-1 text-[11px] font-medium ${product.stock === 0 ? "text-action-500" : "text-emerald-600 dark:text-emerald-400"}`}>
+          {product.stock === 0 ? "Rupture de stock" : "En stock"}
+        </p>
         <form action={addToCartAction} className="mt-auto pt-3">
           <input type="hidden" name="productId" value={product.id} />
           <input type="hidden" name="back" value={back} />

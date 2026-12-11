@@ -24,7 +24,7 @@ export default async function VendorDashboard() {
   const ordersCount = new Set(items.map((i) => i.orderId)).size;
   const views = products.reduce((s, p) => s + p.views, 0);
   const conversion = views > 0 ? ((ordersCount / views) * 100).toFixed(1) : "0.0";
-  const lowStock = products.filter((p) => p.stock <= 5 && p.status === "ACTIVE");
+  const lowStock = products.filter((p) => p.stockTracked && p.stock <= 5 && p.status === "ACTIVE");
 
   const days = [...Array(7)].map((_, i) => {
     const d = new Date();

@@ -4,6 +4,7 @@ import { BadgeCheck, CalendarDays, MapPin, MessageCircle, Package, RotateCcw } f
 import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/product-card";
 import { Breadcrumbs, EmptyState, StarRating } from "@/components/ui";
+import { DEFAULT_VENDOR_LOGO } from "@/lib/utils";
 
 export default async function VendorPage(
   props: { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string }> }
@@ -32,7 +33,7 @@ export default async function VendorPage(
       <div className="container-page">
         <div className="-mt-12 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={vendor.logo ?? ""} alt={vendor.shopName} className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow dark:border-slate-900" />
+          <img src={vendor.logo || DEFAULT_VENDOR_LOGO} alt={vendor.shopName} className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow dark:border-slate-900" />
           <div className="flex-1">
             <h1 className="flex flex-wrap items-center gap-2 font-heading text-2xl font-bold">
               {vendor.shopName}
