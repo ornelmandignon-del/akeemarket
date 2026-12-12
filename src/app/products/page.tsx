@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -23,9 +24,12 @@ export default async function ProductsPage(props: { searchParams: Promise<SP> })
   const sort = searchParams.sort ?? "popular";
   const q = (searchParams.q ?? "").trim();
 
-  const category = searchParams.category
-    ? await prisma.category.findUnique({ where: { slug: searchParams.category }, include: { children: true } })
+  // Un slug de catégorie inconnu donne une 404, jamais tout le catalogue.
+  const categorySlug = searchParams.category?.trim();
+  const category = categorySlug
+    ? await prisma.category.findUnique({ where: { slug: categorySlug }, include: { children: true } })
     : null;
+  if (categorySlug && !category) notFound();
 
   // Chemin complet : on remonte la hiérarchie jusqu'à la racine.
   const ancestry: { name: string; slug: string }[] = [];
