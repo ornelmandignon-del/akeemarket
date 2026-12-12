@@ -131,12 +131,13 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             Tout voir →
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {/* Flex centré : 2, 3 puis 5 par ligne, la dernière ligne se centre au lieu de laisser une case vide. */}
+        <div className="flex flex-wrap justify-center gap-3">
           {categories.map((c) => (
             <Link
               key={c.id}
               href={`/products?category=${c.slug}`}
-              className="group rounded-xl border border-slate-200/90 bg-white p-2 transition hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="group w-[calc((100%-0.75rem)/2)] shrink-0 rounded-xl border border-slate-200/90 bg-white p-2 transition hover:border-slate-300 hover:shadow-sm sm:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/5)] dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f3f4f6]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -207,9 +208,12 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
               Tout voir →
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {/* Flex centré : 2, 3 puis 4 par ligne. À 3 par ligne (768 px) la 4e carte passe dessous et se centre. */}
+          <div className="flex flex-wrap justify-center gap-3">
             {section.products.map((p) => (
-              <ProductCard key={p.id} product={p} back="/" wishlisted={wished.has(p.id)} />
+              <div key={p.id} className="w-[calc((100%-0.75rem)/2)] shrink-0 sm:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-2.25rem)/4)]">
+                <ProductCard product={p} back="/" wishlisted={wished.has(p.id)} />
+              </div>
             ))}
           </div>
         </section>
