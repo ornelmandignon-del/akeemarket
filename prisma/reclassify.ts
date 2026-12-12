@@ -52,10 +52,17 @@ async function main() {
     return;
   }
 
+  // Une sous-catégorie reprend le slug de sa racine : « gadgets-soins-rasage ».
   const ensureCategory = async (name: string, parentId: string | null) => {
     const existing = await prisma.category.findFirst({ where: { name, parentId } });
     if (existing) return existing.id;
-    return (await prisma.category.create({ data: { name, slug: slug(name), parentId, position: 90 } })).id;
+    const parent = parentId
+      ? await prisma.category.findUnique({ where: { id: parentId }, select: { slug: true } })
+      : null;
+    const base = parent ? `${parent.slug}-${slug(name)}` : slug(name);
+    let unique = base;
+    for (let n = 2; await prisma.category.findUnique({ where: { slug: unique } }); n++) unique = `${base}-${n}`;
+    return (await prisma.category.create({ data: { name, slug: unique, parentId, position: 90 } })).id;
   };
 
   for (const m of moves) {
