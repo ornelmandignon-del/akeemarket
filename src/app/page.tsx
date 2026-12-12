@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowRight, BadgeCheck, ChevronRight, CreditCard, Headphones, RotateCcw, Send, ShieldCheck, Truck,
+  ArrowRight, ChevronRight, CreditCard, Headphones, RotateCcw, Send, Truck,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -11,11 +11,12 @@ import { subscribeNewsletter } from "@/app/actions/shop";
 
 const FALLBACK_COLLECTION_IMAGE = "/img/collection-mode.jpg";
 
-// Photos dédiées à la section « Explorer par catégorie » uniquement.
+// Photos réelles pour « Explorer par catégorie » : plus d'illustrations vectorielles.
 const CATEGORY_TILE_PHOTO: Record<string, string> = {
   electromenagers: "/img/categories/photos/electromenagers.jpg",
   "training-fitness": "/img/categories/photos/training-fitness.jpg",
   electronique: "/img/categories/photos/electronique.jpg",
+  gadgets: "/img/categories/photos/gadgets.jpg",
   divers: "/img/categories/photos/divers.jpg",
 };
 
@@ -24,20 +25,38 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
   const session = await getSession();
   const { tr } = await getT();
 
-  const [categories, trending] = await Promise.all([
+  const [categories, popular] = await Promise.all([
     prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, take: 6 }),
-    prisma.product.findMany({ where: { status: "ACTIVE" }, include: { vendor: true }, orderBy: { sold: "desc" }, take: 6 }),
+    // Tri stable : ventes, puis note, puis nom. Sans ça l'ordre dépend de l'insertion en base.
+    prisma.product.findMany({
+      where: { status: "ACTIVE" },
+      include: { vendor: true, category: { select: { id: true, parentId: true } } },
+      orderBy: [{ sold: "desc" }, { rating: "desc" }, { name: "asc" }],
+      take: 60,
+    }),
   ]);
 
-  // Une sélection par catégorie racine, pour étoffer l'accueil.
+  // « Les plus vendus » : 6 produits, 2 par catégorie racine au maximum.
+  // Évite une bande remplie par une seule catégorie, qui répète les sections du dessous.
+  const perRoot = new Map<string, number>();
+  const trending = popular.filter((product) => {
+    const rootId = product.category.parentId ?? product.category.id;
+    const used = perRoot.get(rootId) ?? 0;
+    if (used >= 2) return false;
+    perRoot.set(rootId, used + 1);
+    return true;
+  }).slice(0, 6);
+  const trendingIds = trending.map((p) => p.id);
+
+  // Une sélection par catégorie racine, sans les produits déjà montrés dans « Les plus vendus ».
   const categorySections = (
     await Promise.all(
       categories.slice(0, 4).map(async (category) => ({
         category,
         products: await prisma.product.findMany({
-          where: { status: "ACTIVE", category: { OR: [{ id: category.id }, { parentId: category.id }] } },
+          where: { status: "ACTIVE", id: { notIn: trendingIds }, category: { OR: [{ id: category.id }, { parentId: category.id }] } },
           include: { vendor: true },
-          orderBy: { sold: "desc" },
+          orderBy: [{ sold: "desc" }, { name: "asc" }],
           take: 4,
         }),
       })),
@@ -94,20 +113,6 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
                 {tr("hero.cta2")}
               </Link>
             </div>
-            <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-4">
-              {[
-                { icon: Truck, label: tr("home.trust1") },
-                { icon: ShieldCheck, label: tr("home.trust2") },
-                { icon: BadgeCheck, label: tr("home.trust3") },
-              ].map((f) => (
-                <li key={f.label} className="flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-full border border-white/20">
-                    <f.icon className="h-4 w-4 text-white/80" strokeWidth={1.6} />
-                  </span>
-                  <span className="text-[12px] font-medium text-white/75">{f.label}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
         <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5" aria-hidden>
@@ -125,7 +130,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             Tout voir →
           </Link>
         </div>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => (
             <Link
               key={c.id}
@@ -153,12 +158,12 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             Tout voir →
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {collections.map((c) => (
             <Link key={c.title} href={c.href} className="group relative block h-[240px] overflow-hidden rounded-xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={c.image} alt={c.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/5" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/5" />
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <h3 className="font-heading text-[18px] font-bold leading-tight text-white">{c.title}</h3>
                 <p className="mt-1 text-[12px] text-white/65">{c.text}</p>
