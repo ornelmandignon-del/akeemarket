@@ -21,7 +21,6 @@ const navLinks = [
   { href: "/", key: "nav.home" },
   { href: "/products", key: "nav.catalog" },
   { href: "/categories", key: "nav.categories", mega: true },
-  { href: "/products?promo=1", key: "home.promos" },
   { href: "/vendors", key: "nav.vendors" },
 ];
 
