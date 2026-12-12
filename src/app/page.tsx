@@ -63,7 +63,8 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
     )
   ).filter((section) => section.products.length > 0);
 
-  const collections = categories.slice(0, 4).map((c) => ({
+  // Toutes les racines, Divers compris : 5 cartes au plus.
+  const collections = categories.slice(0, 5).map((c) => ({
     title: c.name,
     text: c.description ?? `Notre sélection ${c.name.toLowerCase()}.`,
     href: `/products?category=${c.slug}`,
@@ -158,9 +159,9 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             Tout voir →
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-wrap justify-center gap-3">
           {collections.map((c) => (
-            <Link key={c.title} href={c.href} className="group relative block h-[240px] overflow-hidden rounded-xl">
+            <Link key={c.title} href={c.href} className="group relative block h-[240px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[calc((100%-0.75rem)/2)] lg:w-[calc((100%-1.5rem)/3)] xl:w-[calc((100%-3rem)/5)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={c.image} alt={c.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/5" />
