@@ -4,7 +4,7 @@ import { BadgeCheck, CalendarDays, MapPin, MessageCircle, Package, RotateCcw } f
 import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/product-card";
 import { Breadcrumbs, EmptyState, StarRating } from "@/components/ui";
-import { DEFAULT_VENDOR_LOGO } from "@/lib/utils";
+import { DEFAULT_VENDOR_BANNER, DEFAULT_VENDOR_LOGO } from "@/lib/utils";
 
 export default async function VendorPage(
   props: { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string }> }
@@ -26,8 +26,8 @@ export default async function VendorPage(
     <div>
       <div className="relative h-44 overflow-hidden bg-brand-800 sm:h-56">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={vendor.banner ?? ""} alt="" className="h-full w-full object-cover opacity-70" />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-900/80 to-brand-900/20" />
+        <img src={vendor.banner ?? DEFAULT_VENDOR_BANNER} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-900/45 via-transparent to-transparent" />
       </div>
 
       <div className="container-page">

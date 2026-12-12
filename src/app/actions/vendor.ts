@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getSession, requireUser, audit } from "@/lib/auth";
-import { slugify } from "@/lib/utils";
+import { normalizeVendorBanner, normalizeVendorLogo, slugify } from "@/lib/utils";
 import { buildProductSearchText } from "@/lib/product-search";
 import { buildImportRows, IMPORT_REPORT_COOKIE, MAX_BYTES, type ImportCookieReport } from "@/lib/product-import";
 import { changeOrderStatusAsVendor } from "@/lib/orders";
@@ -191,8 +191,8 @@ export async function updateShopAction(formData: FormData) {
     data: {
       shopName: String(formData.get("shopName") ?? vendor.shopName),
       description: String(formData.get("description") ?? ""),
-      logo: String(formData.get("logo") ?? "") || null,
-      banner: String(formData.get("banner") ?? "") || null,
+      logo: normalizeVendorLogo(String(formData.get("logo") ?? "")),
+      banner: normalizeVendorBanner(String(formData.get("banner") ?? "")),
       returnPolicy: String(formData.get("returnPolicy") ?? ""),
       iban: String(formData.get("iban") ?? "") || null,
       city: String(formData.get("city") ?? ""),

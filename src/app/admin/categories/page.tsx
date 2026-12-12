@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin-shell";
 import { Alert } from "@/components/ui";
 import { saveCategoryAction, deleteCategoryAction } from "@/app/actions/admin";
+import { branchCounts } from "@/lib/category-counts";
 
 export const metadata = { title: "Catégories" };
 
@@ -10,8 +11,14 @@ export default async function AdminCategoriesPage(
   props: { searchParams: Promise<{ edit?: string; saved?: string; error?: string }> }
 ) {
   const searchParams = await props.searchParams;
-  const categories = await prisma.category.findMany({ include: { _count: { select: { products: true, children: true } } }, orderBy: [{ parentId: "asc" }, { position: "asc" }] });
+  const [categories, grouped] = await Promise.all([
+    prisma.category.findMany({ orderBy: [{ parentId: "asc" }, { position: "asc" }] }),
+    prisma.product.groupBy({ by: ["categoryId"], _count: { _all: true } }),
+  ]);
+
   const roots = categories.filter((c) => !c.parentId);
+  // Une racine porte rarement des produits en direct : on affiche le total de la branche.
+  const counts = branchCounts(categories, grouped);
   const editing = searchParams.edit ? categories.find((c) => c.id === searchParams.edit) : null;
 
   return (
@@ -29,7 +36,12 @@ export default async function AdminCategoriesPage(
                 <Fragment key={c.id}>
                   <tr className="bg-slate-50/60 dark:bg-slate-800/40">
                     <td className="text-sm font-semibold">{c.name} <span className="text-[10px] font-normal text-slate-400">/{c.slug}</span></td>
-                    <td className="text-xs">{c._count.products}</td>
+                    <td className="text-xs" title={`${counts.direct(c.id)} produit(s) directement dans cette catégorie`}>
+                      {counts.total(c.id)}
+                      {counts.direct(c.id) > 0 && categories.some((k) => k.parentId === c.id) && (
+                        <span className="text-[10px] font-normal text-slate-400"> (dont {counts.direct(c.id)} direct)</span>
+                      )}
+                    </td>
                     <td>
                       <div className="flex justify-end gap-2">
                         <a href={`/admin/categories?edit=${c.id}`} className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">Modifier</a>
@@ -43,7 +55,7 @@ export default async function AdminCategoriesPage(
                   {categories.filter((s) => s.parentId === c.id).map((s) => (
                     <tr key={s.id}>
                       <td className="pl-7 text-sm text-slate-600 dark:text-slate-400">↳ {s.name}</td>
-                      <td className="text-xs">{s._count.products}</td>
+                      <td className="text-xs">{counts.direct(s.id)}</td>
                       <td>
                         <div className="flex justify-end gap-2">
                           <a href={`/admin/categories?edit=${s.id}`} className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">Modifier</a>

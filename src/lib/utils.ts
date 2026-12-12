@@ -2,6 +2,32 @@ import { clsx, type ClassValue } from "clsx";
 
 /** Avatar neutre pour une boutique sans logo. */
 export const DEFAULT_VENDOR_LOGO = "/img/avatars/default.svg";
+export const DEFAULT_VENDOR_BANNER = "/img/vendor-banners/shop.svg";
+
+/** Bannières illustrées autorisées. Une photo produit est refusée. */
+export const VENDOR_BANNERS = [
+  { value: "/img/vendor-banners/shop.svg", label: "Boutique — façade" },
+  { value: "/img/vendor-banners/market.svg", label: "Boutique — étals" },
+] as const;
+
+/** Avatars illustrés autorisés comme logo de boutique. Une photo produit est refusée. */
+export const VENDOR_AVATARS = [
+  { value: "/img/avatars/default.svg", label: "Boutique — gris" },
+  { value: "/img/avatars/store.svg", label: "Boutique — vert" },
+  { value: "/img/avatars/placeholder.svg", label: "Profil — bleu" },
+] as const;
+
+/** Renvoie la bannière seulement si elle est dans la liste, sinon null (= bannière par défaut). */
+export function normalizeVendorBanner(value: string | null | undefined): string | null {
+  const banner = (value ?? "").trim();
+  return VENDOR_BANNERS.some((item) => item.value === banner) ? banner : null;
+}
+
+/** Renvoie le logo seulement si c'est un avatar de la liste, sinon null (= avatar par défaut). */
+export function normalizeVendorLogo(value: string | null | undefined): string | null {
+  const logo = (value ?? "").trim();
+  return VENDOR_AVATARS.some((avatar) => avatar.value === logo) ? logo : null;
+}
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);

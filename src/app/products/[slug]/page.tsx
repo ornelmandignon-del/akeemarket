@@ -35,12 +35,22 @@ export default async function ProductPage(
     where: { slug: params.slug },
     include: {
       vendor: true,
-      category: { include: { parent: true } },
+      category: true,
       variants: true,
       reviews: { include: { user: true }, orderBy: { createdAt: "desc" } },
     },
   });
   if (!product) notFound();
+
+  // Remonte toute la hiérarchie : une sous-catégorie garde toujours sa racine dans le fil d'Ariane,
+  // quel que soit le nombre de niveaux (le include d'un seul parent suffisait au niveau 2 seulement).
+  const ancestry: { name: string; slug: string }[] = [];
+  for (let parentId = product.category.parentId; parentId; ) {
+    const parent = await prisma.category.findUnique({ where: { id: parentId }, select: { name: true, slug: true, parentId: true } });
+    if (!parent) break;
+    ancestry.unshift({ name: parent.name, slug: parent.slug });
+    parentId = parent.parentId;
+  }
 
   await prisma.product.update({ where: { id: product.id }, data: { views: { increment: 1 } } }).catch(() => null);
 
@@ -59,7 +69,7 @@ export default async function ProductPage(
         items={[
           { label: tr("nav.home"), href: "/" },
           { label: tr("nav.catalog"), href: "/products" },
-          ...(product.category.parent ? [{ label: product.category.parent.name, href: `/products?category=${product.category.parent.slug}` }] : []),
+          ...ancestry.map((item) => ({ label: item.name, href: `/products?category=${item.slug}` })),
           { label: product.category.name, href: `/products?category=${product.category.slug}` },
           { label: product.name },
         ]}

@@ -2,6 +2,7 @@ import { BadgeCheck, ShieldCheck, Store } from "lucide-react";
 import { VendorShell, getVendorContext } from "@/components/vendor-shell";
 import { Alert, StatusPill } from "@/components/ui";
 import { updateShopAction } from "@/app/actions/vendor";
+import { DEFAULT_VENDOR_BANNER, DEFAULT_VENDOR_LOGO, VENDOR_AVATARS, VENDOR_BANNERS } from "@/lib/utils";
 
 export const metadata = { title: "Ma boutique" };
 
@@ -52,12 +53,32 @@ export default async function VendorSettingsPage(props: { searchParams: Promise<
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="label" htmlFor="logo">Logo (URL)</label>
-                  <input id="logo" name="logo" className="input" defaultValue={vendor.logo ?? ""} />
+                  <label className="label" htmlFor="logo">Logo</label>
+                  <div className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={vendor.logo || DEFAULT_VENDOR_LOGO} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700" />
+                    <select id="logo" name="logo" className="input" defaultValue={vendor.logo ?? ""}>
+                      <option value="">Avatar par défaut</option>
+                      {VENDOR_AVATARS.map((avatar) => (
+                        <option key={avatar.value} value={avatar.value}>{avatar.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Choisissez un avatar illustré. Une photo produit est refusée.</p>
                 </div>
                 <div>
-                  <label className="label" htmlFor="banner">Bannière (URL)</label>
-                  <input id="banner" name="banner" className="input" defaultValue={vendor.banner ?? ""} />
+                  <label className="label" htmlFor="banner">Bannière</label>
+                  <div className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={vendor.banner || DEFAULT_VENDOR_BANNER} alt="" className="h-10 w-16 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700" />
+                    <select id="banner" name="banner" className="input" defaultValue={vendor.banner ?? ""}>
+                      <option value="">Bannière par défaut</option>
+                      {VENDOR_BANNERS.map((item) => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Bannière illustrée uniquement. Une photo produit est refusée.</p>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">

@@ -6,7 +6,14 @@ import { ZoomIn } from "lucide-react";
 export function ProductGallery({ images, name }: { images: string[]; name: string }) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
-  const list = images.length ? images : [""];
+
+  // Doublons retirés, aucune limite de nombre : toutes les images distinctes restent disponibles.
+  const unique = Array.from(new Set(images.map((img) => img.trim()).filter(Boolean)));
+  const list = unique.length ? unique : [""];
+  const current = Math.min(active, list.length - 1);
+
+  // Les vignettes ne montrent que les autres images : l'image affichée en grand n'apparaît jamais deux fois.
+  const others = list.map((img, index) => ({ img, index })).filter((entry) => entry.index !== current);
 
   return (
     <div>
@@ -19,21 +26,21 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         aria-label="Agrandir l'image"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={list[active]} alt={name} className="h-full w-full object-cover" />
+        <img src={list[current]} alt={name} className="h-full w-full object-cover" />
         <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/80 dark:text-slate-300">
           <ZoomIn className="h-3.5 w-3.5" /> Cliquer pour agrandir
         </span>
       </div>
 
-      {list.length > 1 && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {list.map((img, i) => (
+      {others.length > 0 && (
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {others.map(({ img, index }) => (
             <button
-              key={i}
+              key={`${index}-${img}`}
               type="button"
-              onClick={() => setActive(i)}
-              className={`overflow-hidden rounded-xl border-2 ${i === active ? "border-brand-600" : "border-transparent opacity-80 hover:opacity-100"}`}
-              aria-label={`Image ${i + 1}`}
+              onClick={() => setActive(index)}
+              className="w-20 shrink-0 overflow-hidden rounded-xl border-2 border-transparent opacity-80 transition hover:opacity-100 sm:w-24"
+              aria-label={`Voir l'image ${index + 1}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img} alt="" className="aspect-square w-full object-cover" />
@@ -48,7 +55,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
             ✕
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={list[active]} alt={name} className="max-h-[90vh] max-w-full rounded-xl object-contain" />
+          <img src={list[current]} alt={name} className="max-h-[90vh] max-w-full rounded-xl object-contain" />
         </div>
       )}
     </div>
