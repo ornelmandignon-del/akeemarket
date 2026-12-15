@@ -12,3 +12,6 @@ next-env.d.ts
 npm-debug.log*
 
 freebuff-sites-build/
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
