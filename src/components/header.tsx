@@ -323,8 +323,8 @@ export function Header({
                 S&apos;inscrire
               </Link>
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <LocaleSwitcher locale={locale} />
+            <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <LocaleSwitcher locale={locale} compact />
               <ThemeToggle />
             </div>
           </nav>
