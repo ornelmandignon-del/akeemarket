@@ -3,6 +3,7 @@ import { Logo } from "./logo";
 import { Facebook, Instagram, Linkedin, Twitter, ArrowUpRight, Smartphone, Play } from "lucide-react";
 import { t, type Locale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
+import { PwaInstall } from "@/components/pwa-install";
 
 export async function Footer({ locale }: { locale: string }) {
   const L = locale as Locale;
@@ -111,6 +112,7 @@ export async function Footer({ locale }: { locale: string }) {
               </a>
             ))}
           </div>
+          <PwaInstall variant="site" tone="dark" className="mt-3" />
           <Link href="/become-a-seller" className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold text-white hover:text-brand-300">
             {tr("footer.sellOn")} <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>

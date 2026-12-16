@@ -1,6 +1,7 @@
-import { BarChart3, Globe, LifeBuoy, LayoutGrid, ListChecks, Package, Percent, ScrollText, Settings, ShoppingBag, Store, Users, Wallet } from "lucide-react";
+import { BarChart3, Chrome, Globe, LifeBuoy, LayoutGrid, Package, Palette, Percent, ScrollText, Search, Settings, ShoppingBag, Store, Users, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { DashboardShell, type NavItem } from "@/components/dashboard/shell";
+import { PwaInstall } from "@/components/pwa-install";
 
 const nav: NavItem[] = [
   { href: "/admin", label: "Tableau de bord", icon: <BarChart3 className="h-4 w-4" />, exact: true },
@@ -13,6 +14,9 @@ const nav: NavItem[] = [
   { href: "/admin/coupons", label: "Codes promo", icon: <Percent className="h-4 w-4" /> },
   { href: "/admin/support", label: "Support", icon: <LifeBuoy className="h-4 w-4" /> },
   { href: "/admin/audit", label: "Journal d'audit", icon: <ScrollText className="h-4 w-4" /> },
+  { href: "/admin/appearance", label: "Apparence & PWA", icon: <Palette className="h-4 w-4" /> },
+  { href: "/admin/seo", label: "Référencement", icon: <Search className="h-4 w-4" /> },
+  { href: "/admin/google", label: "Google", icon: <Chrome className="h-4 w-4" /> },
   { href: "/admin/settings", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
   { href: "/admin/localization", label: "Langues & devises", icon: <Globe className="h-4 w-4" /> },
 ];
@@ -20,7 +24,14 @@ const nav: NavItem[] = [
 export async function AdminShell({ children, title, subtitle, action }: { children: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode }) {
   const session = await requireUser(["ADMIN"], "/admin");
   return (
-    <DashboardShell title={title} subtitle={subtitle} nav={nav} user={{ name: session.name, email: session.email, avatar: session.avatar }} badge="Super admin" action={action}>
+    <DashboardShell
+      title={title}
+      subtitle={subtitle}
+      nav={nav}
+      user={{ name: session.name, email: session.email, avatar: session.avatar }}
+      badge="Super admin"
+      action={<div className="flex flex-wrap items-center gap-2">{action}<PwaInstall variant="admin" /></div>}
+    >
       {children}
     </DashboardShell>
   );

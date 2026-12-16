@@ -1,6 +1,7 @@
 import { Bell, Heart, LayoutDashboard, LifeBuoy, MapPin, MessageSquare, Package, User } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { DashboardShell, type NavItem } from "@/components/dashboard/shell";
+import { PwaInstall } from "@/components/pwa-install";
 
 const nav: NavItem[] = [
   { href: "/account", label: "Vue d'ensemble", icon: <LayoutDashboard className="h-4 w-4" />, exact: true },
@@ -16,7 +17,14 @@ const nav: NavItem[] = [
 export async function AccountShell({ children, title, subtitle, action }: { children: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode }) {
   const session = await requireUser(undefined, "/account");
   return (
-    <DashboardShell title={title} subtitle={subtitle} nav={nav} user={{ name: session.name, email: session.email, avatar: session.avatar }} badge={session.role} action={action}>
+    <DashboardShell
+      title={title}
+      subtitle={subtitle}
+      nav={nav}
+      user={{ name: session.name, email: session.email, avatar: session.avatar }}
+      badge={session.role}
+      action={<div className="flex flex-wrap items-center gap-2">{action}<PwaInstall variant="site" /></div>}
+    >
       {children}
     </DashboardShell>
   );
