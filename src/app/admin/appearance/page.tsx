@@ -40,14 +40,6 @@ export default async function AdminAppearancePage({ searchParams }: { searchPara
 
           <div className="mt-3 space-y-3">
             <div>
-              <label className="label" htmlFor="siteName">Nom du site</label>
-              <input id="siteName" name="siteName" className="input" defaultValue={settings.siteName} />
-            </div>
-            <div>
-              <label className="label" htmlFor="tagline">Slogan</label>
-              <input id="tagline" name="tagline" className="input" defaultValue={settings.tagline} />
-            </div>
-            <div>
               <label className="label" htmlFor="themeColor">Couleur du thème (hex)</label>
               <div className="flex items-center gap-2">
                 <span className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700" style={{ background: settings.themeColor }} />
