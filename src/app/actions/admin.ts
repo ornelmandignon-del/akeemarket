@@ -8,9 +8,18 @@ import { ORDER_STATUS_LABELS, slugify } from "@/lib/utils";
 import { closeUnpaidOrder, refundOrderPayment, settleOrderPayment } from "@/lib/orders";
 import { updatePayoutStatus } from "@/lib/payouts";
 import { sendOrderShippedEmail } from "@/lib/mail";
+import { saveUploadedImage } from "@/lib/upload";
+import { safeColor, safeGoogleId } from "@/lib/site-settings";
 
 async function admin() {
   return requireUser(["ADMIN"], "/admin");
+}
+
+/** Écrit une série de paramètres. Une valeur vide efface la clé. */
+async function putSettings(entries: Record<string, string>) {
+  for (const [key, value] of Object.entries(entries)) {
+    await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  }
 }
 
 export async function setUserStatusAction(formData: FormData) {
@@ -49,11 +58,15 @@ export async function saveCategoryAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) redirect("/admin/categories?error=nom");
+  // Une photo téléversée passe avant l'URL, qui passe avant l'image actuelle.
+  const existing = id ? await prisma.category.findUnique({ where: { id } }) : null;
+  const uploaded = await saveUploadedImage(formData.get("imageFile"), "categories");
+  const imageUrl = String(formData.get("image") ?? "").trim();
   const data = {
     name,
     description: String(formData.get("description") ?? "") || null,
     parentId: String(formData.get("parentId") ?? "") || null,
-    image: String(formData.get("image") ?? "") || `https://picsum.photos/seed/${slugify(name)}/600/400`,
+    image: uploaded || imageUrl || existing?.image || `https://picsum.photos/seed/${slugify(name)}/600/400`,
     position: Number(formData.get("position") ?? 0),
   };
   if (id) await prisma.category.update({ where: { id }, data });
@@ -171,6 +184,61 @@ export async function saveSettingsAction(formData: FormData) {
   await audit("SETTINGS_UPDATED", "Setting", me.id, null, `commission=${commission}`);
   revalidatePath("/admin/settings");
   redirect("/admin/settings?saved=1");
+}
+
+export async function saveAppearanceAction(formData: FormData) {
+  const me = await admin();
+  const uploaded = await saveUploadedImage(formData.get("faviconFile"), "brand");
+  const entries: Record<string, string> = {
+    themeColor: safeColor(String(formData.get("themeColor") ?? "")),
+    pwaName: String(formData.get("pwaName") ?? "").trim(),
+    pwaShortName: String(formData.get("pwaShortName") ?? "").trim().slice(0, 12),
+    pwaDescription: String(formData.get("pwaDescription") ?? "").trim(),
+    adminPwaName: String(formData.get("adminPwaName") ?? "").trim(),
+    adminPwaShortName: String(formData.get("adminPwaShortName") ?? "").trim().slice(0, 12),
+  };
+  if (uploaded) entries.favicon = uploaded;
+  else {
+    const faviconUrl = String(formData.get("favicon") ?? "").trim();
+    if (faviconUrl) entries.favicon = faviconUrl;
+  }
+  await putSettings(entries);
+  await audit("SETTINGS_UPDATED", "Setting", me.id, null, "apparence");
+  revalidatePath("/", "layout");
+  redirect("/admin/appearance?saved=1");
+}
+
+export async function saveSeoAction(formData: FormData) {
+  const me = await admin();
+  const uploaded = await saveUploadedImage(formData.get("ogImageFile"), "brand");
+  const entries: Record<string, string> = {
+    seoTitle: String(formData.get("seoTitle") ?? "").trim(),
+    seoDescription: String(formData.get("seoDescription") ?? "").trim(),
+    seoKeywords: String(formData.get("seoKeywords") ?? "").trim(),
+    robotsIndex: String(formData.get("robotsIndex") ?? "") === "on" ? "true" : "false",
+  };
+  const ogUrl = String(formData.get("ogImage") ?? "").trim();
+  if (uploaded) entries.ogImage = uploaded;
+  else if (ogUrl) entries.ogImage = ogUrl;
+  else if (String(formData.get("clearOgImage") ?? "") === "on") entries.ogImage = "";
+  await putSettings(entries);
+  await audit("SETTINGS_UPDATED", "Setting", me.id, null, "seo");
+  revalidatePath("/", "layout");
+  redirect("/admin/seo?saved=1");
+}
+
+export async function saveGoogleAction(formData: FormData) {
+  const me = await admin();
+  await putSettings({
+    googleAnalyticsId: safeGoogleId(String(formData.get("googleAnalyticsId") ?? "")),
+    googleTagManagerId: safeGoogleId(String(formData.get("googleTagManagerId") ?? "")),
+    googleSiteVerification: safeGoogleId(String(formData.get("googleSiteVerification") ?? "")),
+    googleAdsId: safeGoogleId(String(formData.get("googleAdsId") ?? "")),
+    googleMapsKey: safeGoogleId(String(formData.get("googleMapsKey") ?? "")).slice(0, 64),
+  });
+  await audit("SETTINGS_UPDATED", "Setting", me.id, null, "google");
+  revalidatePath("/", "layout");
+  redirect("/admin/google?saved=1");
 }
 
 export async function closeTicketAction(formData: FormData) {

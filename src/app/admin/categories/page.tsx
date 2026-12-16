@@ -28,7 +28,7 @@ export default async function AdminCategoriesPage(
       {searchParams.error === "nom" && <div className="mb-4"><Alert>Le nom est obligatoire.</Alert></div>}
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="table-base">
             <thead><tr><th>Catégorie</th><th>Produits</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
@@ -43,7 +43,8 @@ export default async function AdminCategoriesPage(
                       )}
                     </td>
                     <td>
-                      <div className="flex justify-end gap-2">
+                      {/* Sur mobile les actions passent l'une sous l'autre pour tenir dans l'écran. */}
+                      <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end sm:gap-2">
                         <a href={`/admin/categories?edit=${c.id}`} className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">Modifier</a>
                         <form action={deleteCategoryAction}>
                           <input type="hidden" name="id" value={c.id} />
@@ -57,7 +58,7 @@ export default async function AdminCategoriesPage(
                       <td className="pl-7 text-sm text-slate-600 dark:text-slate-400">↳ {s.name}</td>
                       <td className="text-xs">{counts.direct(s.id)}</td>
                       <td>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end sm:gap-2">
                           <a href={`/admin/categories?edit=${s.id}`} className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">Modifier</a>
                           <form action={deleteCategoryAction}>
                             <input type="hidden" name="id" value={s.id} />
@@ -92,15 +93,21 @@ export default async function AdminCategoriesPage(
               <label className="label" htmlFor="description">Description</label>
               <textarea id="description" name="description" rows={2} className="input" defaultValue={editing?.description ?? ""} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label" htmlFor="image">Image (URL)</label>
-                <input id="image" name="image" className="input" defaultValue={editing?.image ?? ""} />
-              </div>
-              <div>
-                <label className="label" htmlFor="position">Position</label>
-                <input id="position" name="position" type="number" className="input" defaultValue={editing?.position ?? 0} />
-              </div>
+            <div>
+              <label className="label" htmlFor="image">Image (URL)</label>
+              <input id="image" name="image" className="input" defaultValue={editing?.image ?? ""} />
+            </div>
+            <div>
+              <label className="label" htmlFor="imageFile">Ou téléverser une photo (PNG, JPG, WebP — 3 Mo max)</label>
+              <input id="imageFile" name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" className="input !py-2" />
+              {editing?.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={editing.image} alt="" className="mt-2 h-20 w-full rounded-lg border border-slate-200 object-cover dark:border-slate-800" />
+              )}
+            </div>
+            <div>
+              <label className="label" htmlFor="position">Position</label>
+              <input id="position" name="position" type="number" className="input" defaultValue={editing?.position ?? 0} />
             </div>
             <button className="btn-primary w-full">{editing ? "Enregistrer" : "Créer la catégorie"}</button>
             {editing && <a href="/admin/categories" className="block text-center text-xs text-slate-500 hover:underline">Annuler la modification</a>}
