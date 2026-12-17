@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { VendorShell, getVendorContext } from "@/components/vendor-shell";
 import { Alert } from "@/components/ui";
 import { importProductsAction } from "@/app/actions/vendor";
@@ -83,7 +83,16 @@ export default async function ImportProductsPage() {
         </form>
 
         <div className="card space-y-2 p-5 text-xs text-slate-600 dark:text-slate-300">
-          <p className="font-semibold text-ink dark:text-white">Format attendu</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-ink dark:text-white">Format attendu</p>
+            <Link
+              href="/vendor/products/import/modele"
+              download="modele-import-produits.csv"
+              className="btn-outline !py-1.5 !text-[11px]"
+            >
+              <Download className="h-3.5 w-3.5" /> Télécharger le modèle CSV
+            </Link>
+          </div>
           <p>
             La première ligne contient les colonnes : <code>name</code>, <code>category</code> et{" "}
             <code>price</code> sont obligatoires. Colonnes facultatives : <code>description</code>,{" "}

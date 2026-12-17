@@ -7,6 +7,11 @@ export const IMPORT_REPORT_COOKIE = "akee_import_report";
 const MAX_ROWS = 500;
 export const MAX_ERRORS = 20;
 
+/** Modèle CSV téléchargeable : colonnes attendues et une ligne d'exemple. */
+export const IMPORT_TEMPLATE_CSV =
+  "name;category;price;comparePrice;stock;brand;status;description;shortDescription;images;seoTitle;seoDescription\n" +
+  "Tasse en céramique;Maison;12,50;15,00;10;Ma boutique;draft;Tasse faite main;Tasse artisanale en céramique;https://exemple.com/tasse.jpg;Tasse en céramique — Ma boutique;Tasse artisanale faite main";
+
 export type ImportCookieReport = {
   mode: "import";
   valid: number;
