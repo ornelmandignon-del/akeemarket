@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireUser, audit } from "@/lib/auth";
 import { normalizeVendorBanner, normalizeVendorLogo, slugify } from "@/lib/utils";
 import { buildProductSearchText } from "@/lib/product-search";
-import { buildImportRows, IMPORT_REPORT_COOKIE, MAX_BYTES, type ImportCookieReport } from "@/lib/product-import";
+import { buildImportRows, IMPORT_REPORT_COOKIE, MAX_BYTES, MAX_ERRORS, type ImportCookieReport } from "@/lib/product-import";
 import { changeOrderStatusAsVendor } from "@/lib/orders";
 import { sendOrderShippedEmail } from "@/lib/mail";
 
@@ -103,21 +103,27 @@ export async function importProductsAction(formData: FormData) {
   const file = raw as File;
   if (file.size > MAX_BYTES) fail("Fichier trop gros : 1 Mo maximum.");
 
-  const [csvText, categories, existing] = await Promise.all([
+  const [csvText, categories, existing, slugs] = await Promise.all([
     file.text(),
     prisma.category.findMany({ select: { id: true, name: true } }),
-    prisma.product.findMany({ where: { vendorId: vendor.id }, select: { name: true, slug: true } }),
+    prisma.product.findMany({ where: { vendorId: vendor.id }, select: { name: true } }),
+    prisma.product.findMany({ select: { slug: true } }),
   ]);
 
-  const report = buildImportRows(csvText, { categories, existing, vendorName: vendor.shopName });
+  const report = buildImportRows(csvText, {
+    categories,
+    existing,
+    slugs: slugs.map((p) => p.slug),
+    vendorName: vendor.shopName,
+  });
   if (report.error) fail(report.error);
 
   const base: Omit<ImportCookieReport, "imported"> = {
     mode,
     valid: report.rows.length,
     failed: report.errors.length,
-    errors: report.errors.slice(0, 20),
-    truncated: report.errors.length > 20,
+    errors: report.errors.slice(0, MAX_ERRORS),
+    truncated: report.errors.length > MAX_ERRORS,
   };
 
   if (report.rows.length === 0) {

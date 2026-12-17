@@ -5,6 +5,7 @@ import { slugify } from "@/lib/utils";
 export const MAX_BYTES = 1024 * 1024; // 1 Mo
 export const IMPORT_REPORT_COOKIE = "akee_import_report";
 const MAX_ROWS = 500;
+export const MAX_ERRORS = 20;
 
 export type ImportCookieReport = {
   mode: "import";
@@ -25,8 +26,8 @@ export type ImportBuildResult = {
 };
 
 type CategoryRef = { id: string; name: string };
-type ExistingRef = { name: string; slug: string };
 
+/** Clés normalisées (minuscules, sans accent ni séparateur) vers le champ produit. */
 const HEADER_ALIASES: Record<string, string> = {
   name: "name",
   nom: "name",
@@ -36,16 +37,13 @@ const HEADER_ALIASES: Record<string, string> = {
   product: "name",
   description: "description",
   shortdescription: "shortDescription",
-  short_description: "shortDescription",
   accroche: "shortDescription",
   category: "category",
   categorie: "category",
   price: "price",
   prix: "price",
   compareprice: "comparePrice",
-  compare_price: "comparePrice",
-  prixbarré: "comparePrice",
-  prix_barre: "comparePrice",
+  prixbarre: "comparePrice",
   stock: "stock",
   quantite: "stock",
   brand: "brand",
@@ -57,9 +55,7 @@ const HEADER_ALIASES: Record<string, string> = {
   photo: "images",
   photos: "images",
   seotitle: "seoTitle",
-  seo_title: "seoTitle",
   seodescription: "seoDescription",
-  seo_description: "seoDescription",
 };
 
 /** Découpe un CSV (virgule ou point-virgule) en respectant guillemets et sauts de ligne. */
@@ -70,6 +66,13 @@ function parseCsv(text: string, delimiter: string): { line: number; cells: strin
   let inQuotes = false;
   let line = 1;
   let recordLine = 1;
+
+  const endRecord = () => {
+    cells.push(cell);
+    records.push({ line: recordLine, cells });
+    cells = [];
+    cell = "";
+  };
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
@@ -85,29 +88,21 @@ function parseCsv(text: string, delimiter: string): { line: number; cells: strin
         if (ch === "\n") line += 1;
         cell += ch;
       }
-      continue;
-    }
-    if (ch === '"') {
+    } else if (ch === '"') {
       inQuotes = true;
     } else if (ch === delimiter) {
       cells.push(cell);
       cell = "";
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i += 1;
-      cells.push(cell);
-      records.push({ line: recordLine, cells });
-      cells = [];
-      cell = "";
+      endRecord();
       line += 1;
       recordLine = line;
     } else {
       cell += ch;
     }
   }
-  if (cell !== "" || cells.length > 0) {
-    cells.push(cell);
-    records.push({ line: recordLine, cells });
-  }
+  if (cell !== "" || cells.length > 0) endRecord();
   return records;
 }
 
@@ -121,10 +116,6 @@ function detectDelimiter(headerLine: string): string {
     else if (!inQuotes && ch === ";") semis += 1;
   }
   return semis > commas ? ";" : ",";
-}
-
-function headerKey(raw: string): string {
-  return normalizeText(raw).replace(/\s+/g, "");
 }
 
 function parsePriceEuros(raw: string): number | null {
@@ -153,29 +144,36 @@ function parseStatus(raw: string): "DRAFT" | "ACTIVE" | null {
 /**
  * Lit un CSV de produits pour un vendeur. Chaque ligne valide produit une
  * ligne prête à créer ; chaque ligne refusée revient avec son numéro de ligne.
+ * `existing` ne contient que les produits du vendeur (noms) ; `slugs` contient
+ * tous les slugs de la base, car le slug est unique pour toute la plateforme.
  */
 export function buildImportRows(
   csvText: string,
-  ctx: { categories: CategoryRef[]; existing: ExistingRef[]; vendorName: string },
+  ctx: { categories: CategoryRef[]; existing: { name: string }[]; slugs: string[]; vendorName: string },
 ): ImportBuildResult {
   const text = csvText.replace(/^\uFEFF/, "");
   if (!text.trim()) return { rows: [], errors: [], error: "Le fichier CSV est vide." };
 
-  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = detectDelimiter(firstLine);
+  const delimiter = detectDelimiter(text.split(/\r?\n/, 1)[0] ?? "");
   const records = parseCsv(text, delimiter).filter((r) => r.cells.some((c) => c.trim() !== ""));
   if (records.length === 0) return { rows: [], errors: [], error: "Le fichier CSV est vide." };
 
-  const header = records[0];
-  const columns = header.cells.map((cell) => {
-    const key = headerKey(cell);
+  const body = records.slice(1);
+  if (body.length > MAX_ROWS) {
+    return { rows: [], errors: [], error: `Trop de lignes : ${MAX_ROWS} produits maximum par fichier.` };
+  }
+
+  const columns = records[0].cells.map((cell) => {
+    const key = normalizeText(cell).replace(/\s+/g, "");
     return HEADER_ALIASES[key] ?? key;
   });
-
   const col = (name: string) => columns.indexOf(name);
-  if (col("name") === -1) return { rows: [], errors: [], error: "Colonne « name » (nom du produit) manquante." };
-  if (col("price") === -1) return { rows: [], errors: [], error: "Colonne « price » (prix) manquante." };
-  if (col("category") === -1) return { rows: [], errors: [], error: "Colonne « category » (catégorie) manquante." };
+  const missing = [
+    { field: "name", label: "nom du produit" },
+    { field: "price", label: "prix" },
+    { field: "category", label: "catégorie" },
+  ].find(({ field }) => col(field) === -1);
+  if (missing) return { rows: [], errors: [], error: `Colonne obligatoire manquante (${missing.field}) : ${missing.label}.` };
 
   const cellAt = (cells: string[], name: string): string => {
     const index = col(name);
@@ -183,20 +181,11 @@ export function buildImportRows(
   };
 
   const categoryByName = new Map(ctx.categories.map((c) => [normalizeText(c.name), c]));
-  const takenSlugs = new Set(ctx.existing.map((p) => p.slug));
+  const takenSlugs = new Set(ctx.slugs);
   const takenNames = new Set(ctx.existing.map((p) => normalizeText(p.name)));
 
   const rows: { line: number; data: ImportRowData }[] = [];
   const errors: string[] = [];
-
-  const body = records.slice(1);
-  if (body.length > MAX_ROWS) {
-    return {
-      rows: [],
-      errors: [],
-      error: `Trop de lignes : ${MAX_ROWS} produits maximum par fichier.`,
-    };
-  }
 
   for (const { line, cells } of body) {
     const reject = (message: string) => errors.push(`Ligne ${line} : ${message}`);
@@ -234,7 +223,7 @@ export function buildImportRows(
 
     const stock = parseStock(cellAt(cells, "stock"));
     if (stock === null) {
-      reject("stock invalide (entier positif attendu).");
+      reject("stock invalide (entier positif ou nul attendu).");
       continue;
     }
 
@@ -274,7 +263,7 @@ export function buildImportRows(
         comparePrice,
         stock,
         stockTracked: true,
-        images: JSON.stringify(images.length ? images : [`https://picsum.photos/seed/${slug}/900/900`]),
+        images: JSON.stringify(images),
         brand,
         status,
         seoTitle: cellAt(cells, "seoTitle") || `${name} — ${ctx.vendorName}`,
