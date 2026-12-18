@@ -114,6 +114,22 @@ async function main() {
   let copiedCount = 0;
   let missingImages = 0;
   const imageCache: Record<string, boolean> = {};
+  const sourceFiles = fs.existsSync(IMAGES_SRC) ? fs.readdirSync(IMAGES_SRC) : [];
+  const fallbackExts = new Set([".jpg", ".jpeg", ".webp"]);
+  let replacedGifs = 0;
+
+  // Images .jpg/.jpeg/.webp de remplacement pour un produit (préfixe du slug).
+  const productFallbacks = (productSlug: string): string[] => {
+    const lower = productSlug.toLowerCase();
+    return sourceFiles
+      .filter((fileName) => {
+        const ext = path.extname(fileName).toLowerCase();
+        if (!fallbackExts.has(ext)) return false;
+        const base = fileName.slice(0, -ext.length).toLowerCase();
+        return base === lower || base.startsWith(`${lower}-`);
+      })
+      .sort((a, b) => a.length - b.length || a.localeCompare(b));
+  };
 
   const localImage = (raw: string): string | null => {
     const rel = raw.replace(/\\/g, "/").replace(/^\/+/, "");
@@ -249,18 +265,39 @@ async function main() {
 
     const description = cellAt(cells, "description") || name;
     const brand = cellAt(cells, "brand") || VENDOR_NAME;
-    const imagesRaw = cellAt(cells, "images");
-    const images = imagesRaw
-      .split("|")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map(localImage)
-      .filter((s): s is string => s !== null);
 
     const base = slugify(name) || "produit";
     let slug = base;
     for (let n = 2; slugs.has(slug); n += 1) slug = `${base}-${n}`;
     slugs.add(slug);
+
+    const imagesRaw = cellAt(cells, "images");
+    const fallbacks = productFallbacks(slug);
+    const usedImages = new Set<string>();
+    const images: string[] = [];
+    for (const raw of imagesRaw.split("|").map((s) => s.trim()).filter(Boolean)) {
+      let image = localImage(raw);
+      // .gif absent de la source : prendre un .jpg/.webp existant du même produit.
+      if (image === null && raw.toLowerCase().endsWith(".gif") && fallbacks.length > 0) {
+        const fileName = fallbacks.find((f) => !usedImages.has(f)) ?? fallbacks[0];
+        const dest = path.join(IMAGES_DEST, fileName);
+        if (!fs.existsSync(dest)) {
+          fs.copyFileSync(path.join(IMAGES_SRC, fileName), dest);
+          copiedCount += 1;
+        }
+        copied.add(fileName);
+        image = `/img/catalogue/${fileName}`;
+        missingImages -= 1;
+        replacedGifs += 1;
+      }
+      if (image !== null) {
+        const fileName = path.basename(image);
+        if (!usedImages.has(fileName)) {
+          usedImages.add(fileName);
+          images.push(image);
+        }
+      }
+    }
 
     products.push({
       vendorId: vendor.id,
@@ -307,7 +344,7 @@ async function main() {
 
   const active = products.filter((p) => p.status === "ACTIVE").length;
   const draft = products.length - active;
-  console.log(`Images déjà présentes : ${copied.size} (copiées : ${copiedCount}, manquantes : ${missingImages})`);
+  console.log(`Images déjà présentes : ${copied.size} (copiées : ${copiedCount}, manquantes : ${missingImages}, .gif remplacés : ${replacedGifs})`);
   console.log(`Catégories : ${pruned.after} (avant élagage : ${pruned.before})`);
   console.log(`Produits : ${products.length} (${active} ACTIVE, ${draft} DRAFT sans prix)`);
   console.log(`Réglage catalogueImported écrit : ${now}`);
