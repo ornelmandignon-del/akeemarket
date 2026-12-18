@@ -1,6 +1,10 @@
 -- Corrige les 5 références .gif des deux vélos BH (production).
 -- Les fichiers .gif n'existent pas dans public/img/catalogue/ ; les fichiers
 -- .jpg/.webp ci-dessous existent (commit c99d6b4).
+-- L'import prisma/import-catalogue.ts gère maintenant les .gif absents :
+-- il remplace un .gif introuvable par un .jpg/.webp du même produit
+-- (commit e4e68f2). Un nouvel import ne réintroduit donc plus ces références.
+-- Ce fichier sert à corriger une base existante sans réimporter le catalogue.
 -- Chaque UPDATE ne modifie la ligne que si elle contient encore un .gif.
 -- Valable pour SQLite et PostgreSQL (Prisma nomme la table "Product").
 
