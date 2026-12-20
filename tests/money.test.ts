@@ -2,8 +2,9 @@ import test, { before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { PrismaClient } from "@prisma/client";
 
-// The money tests use their own SQLite file, prepared by `npm run pretest`.
-// The modules are imported in `before` so the database URL is set first.
+// The money tests use their own PostgreSQL database (`AKEE_TEST_DATABASE_URL`),
+// prepared by `npm run pretest`. The modules are imported in `before` so the
+// database URL is set first.
 let prisma: PrismaClient;
 let settleOrderPayment: (orderId: string) => Promise<boolean>;
 let refundOrderPayment: (orderId: string) => Promise<boolean>;
@@ -108,7 +109,8 @@ async function state(fixture: Fixture) {
 }
 
 before(async () => {
-  process.env.AKEE_DATABASE_URL = "file:./test_market.db";
+  process.env.AKEE_DATABASE_URL =
+    process.env.AKEE_TEST_DATABASE_URL ?? "postgresql://akee:akee@localhost:5432/akeemarket_test?schema=public";
   process.env.AKEE_RESEND_API_KEY = "";
   const db = await import("../src/lib/prisma");
   prisma = db.prisma;

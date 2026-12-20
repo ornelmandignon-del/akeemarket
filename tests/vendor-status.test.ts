@@ -105,7 +105,8 @@ async function orderState(orderId: string, walletId: string) {
 }
 
 before(async () => {
-  process.env.AKEE_DATABASE_URL = "file:./test_market.db";
+  process.env.AKEE_DATABASE_URL =
+    process.env.AKEE_TEST_DATABASE_URL ?? "postgresql://akee:akee@localhost:5432/akeemarket_test?schema=public";
   process.env.AKEE_RESEND_API_KEY = "";
   const db = await import("../src/lib/prisma");
   prisma = db.prisma;

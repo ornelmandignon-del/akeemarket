@@ -1,11 +1,11 @@
 import { execSync } from "node:child_process";
-import { rmSync } from "node:fs";
-import path from "node:path";
 
-const db = path.join("prisma", "test_market.db");
-for (const file of [db, `${db}-journal`]) rmSync(file, { force: true });
+// The tests use their own PostgreSQL database, never the working database.
+const url =
+  process.env.AKEE_TEST_DATABASE_URL ??
+  "postgresql://akee:akee@localhost:5432/akeemarket_test?schema=public";
 
-execSync("npx prisma db push --skip-generate", {
+execSync("npx prisma db push --force-reset --skip-generate", {
   stdio: "inherit",
-  env: { ...process.env, AKEE_DATABASE_URL: "file:./test_market.db" },
+  env: { ...process.env, AKEE_DATABASE_URL: url },
 });

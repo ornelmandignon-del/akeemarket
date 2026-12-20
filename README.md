@@ -15,7 +15,7 @@ npm run setup               # prisma generate + db push + seed
 npm run dev                 # http://localhost:3000
 ```
 
-`npm run setup` crée la base SQLite locale `prisma/akeemarket_db.db` et injecte les données de démonstration.
+`npm run setup` synchronise le schéma PostgreSQL défini par `AKEE_DATABASE_URL` et injecte les données de démonstration. Pour une base locale, `.env.example` correspond au service PostgreSQL de `docker-compose.yml` (`docker compose up -d db`).
 
 ### Comptes de démonstration
 
@@ -160,12 +160,15 @@ Auth email/mot de passe (bcrypt + JWT `jose` en cookie httpOnly), rate limiting 
 
 ## 5. Prisma & PostgreSQL
 
-Le schéma `prisma/schema.prisma` utilise **SQLite par défaut** pour que le projet démarre sans serveur. Tous les types sont compatibles PostgreSQL.
+Le schéma `prisma/schema.prisma` utilise **PostgreSQL** (`provider = "postgresql"`).
 
-**Passer en PostgreSQL :**
+**Base locale :**
 
-1. Dans `prisma/schema.prisma`, remplacez `provider = "sqlite"` par `provider = "postgresql"`.
-2. Dans `.env` :
+1. Lancez le service PostgreSQL de `docker-compose.yml` :
+   ```bash
+   docker compose up -d db
+   ```
+2. Dans `.env`, reprenez l'exemple de `.env.example` :
    ```env
    AKEE_DATABASE_URL="postgresql://akee:akee@localhost:5432/akeemarket_db?schema=public"
    ```
@@ -177,7 +180,7 @@ Ou lancez tout avec Docker (PostgreSQL 16 + app) :
 docker compose up --build
 ```
 
-> Si vous changez le provider, pensez à repasser `provider` sur `postgresql` aussi avant `docker compose up`.
+Pour Vercel ou un autre hébergement, utilisez une base PostgreSQL hébergée (par exemple Neon) avec `?sslmode=require` dans `AKEE_DATABASE_URL`.
 
 ---
 
@@ -187,7 +190,8 @@ Toutes les variables sont préfixées `AKEE_`. Voir `.env.example`.
 
 | Variable | Obligatoire | Rôle |
 | --- | --- | --- |
-| `AKEE_DATABASE_URL` | oui | SQLite (`file:./akeemarket_db.db`) ou PostgreSQL |
+| `AKEE_DATABASE_URL` | oui | URL PostgreSQL (locale ou hébergée) |
+| `AKEE_TEST_DATABASE_URL` | non | URL PostgreSQL dédiée aux tests (défaut : `postgresql://akee:akee@localhost:5432/akeemarket_test?schema=public`) |
 | `AKEE_JWT_SECRET` | oui | Signature des sessions (32+ caractères) |
 | `AKEE_NEXT_PUBLIC_URL` | non | URL publique (sitemap, liens) |
 | `AKEE_STRIPE_SECRET` / `AKEE_PAYPAL_SECRET` | non | Paiements réels (le checkout est simulé sans clé) |
@@ -215,14 +219,14 @@ Toutes les variables sont préfixées `AKEE_`. Voir `.env.example`.
 ## 8. Tests & CI
 
 ```bash
-npm test          # 37 tests : utilitaires, emails (mode démo), argent (paiement, double clic, coupon, annulation, remboursement, portefeuille, stock, notifications), droits vendeur et statut des commandes multi-vendeurs
+npm test          # 43 tests : utilitaires, emails (mode démo), argent (paiement, double clic, coupon, annulation, remboursement, portefeuille, stock, notifications), droits vendeur et statut des commandes multi-vendeurs
 npm run typecheck
 npm run build
 ```
 
-Les tests d'argent utilisent leur propre base `prisma/test_market.db`, recréée par `npm run pretest` (via `prisma db push`). Votre base de travail n'est pas touchée.
+Les tests qui touchent la base utilisent leur propre base PostgreSQL `akeemarket_test` (`AKEE_TEST_DATABASE_URL`), recréée par `npm run pretest` (via `prisma db push --force-reset`). Ne pointez jamais `AKEE_TEST_DATABASE_URL` vers votre base de travail ou de production.
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) reproduit ces étapes avec une base SQLite seedée.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance un service PostgreSQL 16, crée la base `akeemarket_test`, seed la base `akeemarket_db` et exécute typecheck, tests et build.
 
 ---
 
