@@ -24,11 +24,11 @@ export function ProductCard({ product, back = "/products", wishlisted = false }:
   const inStock = product.stock > 0;
 
   return (
-    <article className="group relative flex flex-col rounded-xl border border-slate-200/90 bg-white p-2.5 transition hover:border-slate-300 hover:shadow-[0_16px_40px_-24px_rgba(15,23,42,.35)] dark:border-slate-800 dark:bg-slate-900">
+    <article className="card-hover group relative flex flex-col rounded-xl border border-slate-200/90 bg-white p-2.5 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900">
       <Link href={`/products/${product.slug}`} className="relative block aspect-square overflow-hidden rounded-lg bg-[#f3f4f6] dark:bg-slate-800">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+          <img src={img} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
         ) : (
           <div className="grid h-full w-full place-items-center text-3xl font-bold text-slate-300">A</div>
         )}

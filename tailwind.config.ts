@@ -46,8 +46,8 @@ const config: Config = {
         mist: "#F5F7FA",
       },
       fontFamily: {
-        heading: ["Poppins", "ui-sans-serif", "system-ui", "sans-serif"],
-        body: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        heading: ["var(--font-poppins)", "Poppins", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["var(--font-inter)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         card: "0 1px 2px rgba(15,76,129,.06), 0 8px 24px -12px rgba(15,76,129,.18)",

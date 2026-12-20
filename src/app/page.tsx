@@ -68,7 +68,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
     title: c.name,
     text: c.description ?? `Notre sélection ${c.name.toLowerCase()}.`,
     href: `/products?category=${c.slug}`,
-    image: c.image ?? FALLBACK_COLLECTION_IMAGE,
+    image: CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? FALLBACK_COLLECTION_IMAGE,
   }));
 
   const wishlist = session
@@ -141,7 +141,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
             >
               <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f3f4f6]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? ""} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <img src={CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? ""} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               </div>
               <p className="mt-2.5 flex items-center justify-center gap-1 px-0.5 text-center text-[11.5px] font-semibold leading-tight text-ink dark:text-white">
                 <span className="line-clamp-1">{c.name}</span>
@@ -164,7 +164,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
           {collections.map((c) => (
             <Link key={c.title} href={c.href} className="group relative block h-[240px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[calc((100%-0.75rem)/2)] lg:w-[calc((100%-1.5rem)/3)] xl:w-[calc((100%-3rem)/5)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.image} alt={c.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={c.image} alt={c.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/5" />
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <h3 className="font-heading text-[18px] font-bold leading-tight text-white">{c.title}</h3>

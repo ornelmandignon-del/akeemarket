@@ -26,7 +26,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         aria-label="Agrandir l'image"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={list[current]} alt={name} className="h-full w-full object-cover" />
+        <img src={list[current]} alt={name} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
         <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/80 dark:text-slate-300">
           <ZoomIn className="h-3.5 w-3.5" /> Cliquer pour agrandir
         </span>
@@ -43,7 +43,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
               aria-label={`Voir l'image ${index + 1}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="" className="aspect-square w-full object-cover" />
+              <img src={img} alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
             </button>
           ))}
         </div>
