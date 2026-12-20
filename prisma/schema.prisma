@@ -1,14 +1,13 @@
 // Akeemarket — Prisma schema
-// Default local provider: SQLite (zero setup). For PostgreSQL production,
-// switch provider to "postgresql" and set AKEE_DATABASE_URL accordingly
-// (see README "PostgreSQL" section). All scalar types below are PG-compatible.
+// Provider: PostgreSQL (production / Vercel). Set AKEE_DATABASE_URL to a
+// PostgreSQL connection string (see README "PostgreSQL" section).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("AKEE_DATABASE_URL")
 }
 
