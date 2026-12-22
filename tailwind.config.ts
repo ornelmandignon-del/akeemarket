@@ -3,6 +3,10 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{ts,tsx,mdx}"],
+  future: {
+    // Apply hover:/group-hover: styles only on devices that can hover (avoids sticky hover after a tap on mobile).
+    hoverOnlyWhenSupported: true,
+  },
   theme: {
     extend: {
       colors: {
