@@ -36,7 +36,7 @@ export async function Footer({ locale }: { locale: string }) {
       <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <div>
           <Logo light />
-          <p className="mt-5 max-w-[260px] text-[13px] leading-relaxed text-slate-500">
+          <p className="mt-5 max-w-[260px] text-[13px] leading-relaxed text-slate-400">
             {tr("footer.tagline")}
           </p>
           <div className="mt-5 flex gap-2">
@@ -54,7 +54,7 @@ export async function Footer({ locale }: { locale: string }) {
         </div>
 
         <div>
-          <h3 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.shopHeading")}</h3>
+          <h2 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.shopHeading")}</h2>
           <ul className="space-y-2.5 text-[13px]">
             {shopLinks.map((l) => (
               <li key={l.href}>
@@ -67,7 +67,7 @@ export async function Footer({ locale }: { locale: string }) {
         </div>
 
         <div>
-          <h3 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.companyHeading")}</h3>
+          <h2 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.companyHeading")}</h2>
           <ul className="space-y-2.5 text-[13px]">
             {companyLinks.map((l) => (
               <li key={l.href}>
@@ -80,7 +80,7 @@ export async function Footer({ locale }: { locale: string }) {
         </div>
 
         <div>
-          <h3 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.helpHeading")}</h3>
+          <h2 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.helpHeading")}</h2>
           <ul className="space-y-2.5 text-[13px]">
             {helpLinks.map((l) => (
               <li key={l.href}>
@@ -93,8 +93,8 @@ export async function Footer({ locale }: { locale: string }) {
         </div>
 
         <div>
-          <h3 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.appHeading")}</h3>
-          <p className="text-[13px] leading-relaxed text-slate-500">{tr("footer.appDesc")}</p>
+          <h2 className="mb-4 text-[13px] font-semibold text-white">{tr("footer.appHeading")}</h2>
+          <p className="text-[13px] leading-relaxed text-slate-400">{tr("footer.appDesc")}</p>
           <div className="mt-4 space-y-2">
             {["App Store", "Google Play"].map((store) => (
               <a
@@ -120,7 +120,7 @@ export async function Footer({ locale }: { locale: string }) {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-page flex flex-col items-center justify-between gap-3 py-5 text-[11.5px] text-slate-500 sm:flex-row">
+        <div className="container-page flex flex-col items-center justify-between gap-3 py-5 text-[11.5px] text-slate-400 sm:flex-row">
           <p>© {new Date().getFullYear()} Akeemarket. {tr("footer.rights")}</p>
           <div className="flex items-center gap-5">
             <Link href="/legal/confidentialite" className="hover:text-white">{tr("footer.confidentiality")}</Link>

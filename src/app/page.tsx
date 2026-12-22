@@ -140,8 +140,14 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
               className="group w-[calc((100%-0.75rem)/2)] shrink-0 rounded-xl border border-slate-200/90 bg-white p-2 transition hover:border-slate-300 hover:shadow-sm sm:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/5)] dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f3f4f6]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? ""} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <Image
+                  src={CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? ""}
+                  alt=""
+                  fill
+                  sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 200px"
+                  unoptimized={!(CATEGORY_TILE_PHOTO[c.slug] ?? c.image ?? "").startsWith("/")}
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
               </div>
               <p className="mt-2.5 flex items-center justify-center gap-1 px-0.5 text-center text-[11.5px] font-semibold leading-tight text-ink dark:text-white">
                 <span className="line-clamp-1">{c.name}</span>
@@ -163,8 +169,14 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
         <div className="flex flex-wrap justify-center gap-3">
           {collections.map((c) => (
             <Link key={c.title} href={c.href} className="group relative block h-[240px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[calc((100%-0.75rem)/2)] lg:w-[calc((100%-1.5rem)/3)] xl:w-[calc((100%-3rem)/5)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.image} alt={c.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <Image
+                src={c.image}
+                alt={c.title}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                unoptimized={!c.image.startsWith("/")}
+                className="object-cover transition duration-700 group-hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/5" />
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <h3 className="font-heading text-[18px] font-bold leading-tight text-white">{c.title}</h3>
@@ -190,8 +202,8 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {trending.map((p) => (
-            <ProductCard key={p.id} product={p} back="/" wishlisted={wished.has(p.id)} />
+          {trending.map((p, i) => (
+            <ProductCard key={p.id} product={p} back="/" wishlisted={wished.has(p.id)} priority={i < 2} />
           ))}
         </div>
       </section>
@@ -247,7 +259,7 @@ export default async function HomePage(props: { searchParams: Promise<{ newslett
           </span>
           <div>
             <p className="font-heading text-[15px] font-bold text-ink dark:text-white">Rejoignez la communauté Akeemarket</p>
-            <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">Nouvelles boutiques, promos et conseils, une fois par semaine.</p>
+            <p className="mt-0.5 text-[12.5px] text-slate-600 dark:text-slate-400">Nouvelles boutiques, promos et conseils, une fois par semaine.</p>
             {searchParams.newsletter && (
               <p className={`mt-1.5 text-[12px] font-medium ${searchParams.newsletter === "ok" ? "text-emerald-600" : "text-red-600"}`}>
                 {searchParams.newsletter === "ok" ? "Inscription confirmée. Merci !" : "Adresse email invalide."}

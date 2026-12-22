@@ -193,8 +193,8 @@ export default async function ProductsPage(props: { searchParams: Promise<SP> })
             <EmptyState title={tr("products.noResults")} description={tr("products.noResultsDesc")} action={<Link href="/products" className="btn-dark">{tr("products.resetFilters")}</Link>} />
           ) : (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-              {products.map((p) => (
-                <ProductCard key={p.id} product={p} back={back} wishlisted={wished.has(p.id)} />
+              {products.map((p, i) => (
+                <ProductCard key={p.id} product={p} back={back} wishlisted={wished.has(p.id)} priority={i < 2} />
               ))}
             </div>
           )}

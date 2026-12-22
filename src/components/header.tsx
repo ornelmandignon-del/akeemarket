@@ -113,7 +113,7 @@ export function Header({
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
-          <Link href="/" aria-label="Akeemarket — accueil" className="shrink-0">
+          <Link href="/" className="shrink-0">
             <Logo />
           </Link>
 

@@ -34,7 +34,7 @@ export function Logo({ compact = false, light = false }: { compact?: boolean; li
         <span
           className={cn(
             "mt-1 text-[8px] font-semibold uppercase leading-none tracking-[0.16em]",
-            light ? "text-white/45" : "text-slate-400"
+            light ? "text-white/45" : "text-slate-500 dark:text-slate-400"
           )}
         >
           Achetez malin, vendez librement

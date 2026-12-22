@@ -2,7 +2,10 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.AKEE_NEXT_PUBLIC_URL ?? "http://localhost:3000";
+  // Use the configured public URL only when it is not a local address.
+  const configured = (process.env.AKEE_NEXT_PUBLIC_URL ?? "").trim().replace(/\/$/, "");
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  const base = configured && !/^https?:\/\/(localhost|127\.)/.test(configured) ? configured : vercelHost ? `https://${vercelHost}` : configured || "http://localhost:3000";
   const [products, vendors, categories] = await Promise.all([
     prisma.product.findMany({ where: { status: "ACTIVE" }, select: { slug: true, updatedAt: true } }),
     prisma.vendor.findMany({ where: { status: "APPROVED" }, select: { slug: true } }),

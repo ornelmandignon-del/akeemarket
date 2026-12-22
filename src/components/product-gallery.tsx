@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { ZoomIn } from "lucide-react";
 
 export function ProductGallery({ images, name }: { images: string[]; name: string }) {
@@ -25,8 +26,17 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         onKeyDown={(e) => e.key === "Enter" && setZoom(true)}
         aria-label="Agrandir l'image"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={list[current]} alt={name} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+        {list[current] && (
+          <Image
+            src={list[current]}
+            alt={name}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 560px"
+            unoptimized={!list[current].startsWith("/")}
+            className="object-cover"
+          />
+        )}
         <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/80 dark:text-slate-300">
           <ZoomIn className="h-3.5 w-3.5" /> Cliquer pour agrandir
         </span>

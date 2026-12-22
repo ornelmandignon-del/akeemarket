@@ -20,7 +20,7 @@ export function StatusPill({ status, order = false }: { status: string; order?: 
 export function StarRating({ value, size = 14, showValue = false, count }: { value: number; size?: number; showValue?: boolean; count?: number }) {
   const stars = [1, 2, 3, 4, 5];
   return (
-    <span className="inline-flex items-center gap-1" aria-label={`${value.toFixed(1)} / 5`}>
+    <span className="inline-flex items-center gap-1" role="img" aria-label={`${value.toFixed(1)} / 5`}>
       <span className="flex">
         {stars.map((s) => (
           <svg key={s} width={size} height={size} viewBox="0 0 20 20" className={s <= Math.round(value) ? "text-amber-400" : "text-slate-300 dark:text-slate-600"} fill="currentColor" aria-hidden="true">
