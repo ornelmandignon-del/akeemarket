@@ -6,8 +6,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { readCart, writeCart, CART_COOKIE, COUPON_COOKIE, getCartDetails, applyCouponToTotals } from "@/lib/cart";
 import { getSession } from "@/lib/auth";
+import { getSiteSettings } from "@/lib/site-settings";
 import { orderNumber } from "@/lib/utils";
-import { settleOrderPayment } from "@/lib/orders";
 import { takeStock, takeVariantStock } from "@/lib/stock";
 
 class OutOfStockError extends Error {}
@@ -93,9 +93,10 @@ export async function checkoutAction(formData: FormData) {
   if (!lines.length) redirect("/cart");
 
   const withCoupon = await applyCouponToTotals(totals, totals.subtotal);
-  const paymentMethod = String(formData.get("paymentMethod") ?? "CARD");
-  const allowed = ["CARD", "PAYPAL", "COD", "TRANSFER"];
-  const method = allowed.includes(paymentMethod) ? paymentMethod : "CARD";
+  // Un seul moyen de paiement : le virement bancaire.
+  const settings = await getSiteSettings();
+  if (settings.bankTransferEnabled !== "true") redirect("/checkout?error=virement");
+  const method = "TRANSFER";
   const shippingAddress = {
     fullName: String(formData.get("fullName") ?? session.name),
     phone: String(formData.get("phone") ?? ""),
@@ -111,7 +112,6 @@ export async function checkoutAction(formData: FormData) {
   const shippingChoice = String(formData.get("shipping") ?? "standard");
   const expressFee = shippingChoice === "express" ? 6.9 : 0;
 
-  const paidNow = method === "CARD" || method === "PAYPAL";
   const itemsData = await Promise.all(
     lines.map(async (l) => {
       const vendor = await prisma.vendor.findUnique({ where: { id: l.vendorId } });
@@ -160,28 +160,24 @@ export async function checkoutAction(formData: FormData) {
     throw error;
   }
 
-  // Paid orders go through the shared settlement (wallet, coupon, notifications).
-  if (paidNow) {
-    await settleOrderPayment(order.id);
-  } else {
-    for (const vendorId of new Set(lines.map((l) => l.vendorId))) {
-      const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, include: { user: true } });
-      if (!vendor) continue;
-      const count = lines.filter((l) => l.vendorId === vendorId).length;
-      await prisma.notification.create({
-        data: {
-          userId: vendor.userId,
-          type: "ORDER",
-          title: "Nouvelle commande à préparer",
-          content: `${order.number} · ${count} article(s) · en attente de paiement`,
-          link: "/vendor/orders",
-        },
-      });
-    }
+  // Virement bancaire : la commande reste en attente tant que le paiement n'est pas reçu.
+  for (const vendorId of new Set(lines.map((l) => l.vendorId))) {
+    const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, include: { user: true } });
+    if (!vendor) continue;
+    const count = lines.filter((l) => l.vendorId === vendorId).length;
     await prisma.notification.create({
-      data: { userId: session.id, type: "ORDER", title: `Commande ${order.number} enregistrée`, content: "En attente de paiement.", link: `/account/orders/${order.id}` },
+      data: {
+        userId: vendor.userId,
+        type: "ORDER",
+        title: "Nouvelle commande à préparer",
+        content: `${order.number} · ${count} article(s) · en attente de virement`,
+        link: "/vendor/orders",
+      },
     });
   }
+  await prisma.notification.create({
+    data: { userId: session.id, type: "ORDER", title: `Commande ${order.number} enregistrée`, content: "En attente de virement bancaire.", link: `/account/orders/${order.id}` },
+  });
   // 1 point per euro spent: order.total is in cents, so divide by 100 first.
   await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total / 100) } } });
 

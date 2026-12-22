@@ -8,7 +8,7 @@ type Msg = { from: "bot" | "user"; text: string };
 const answers: { match: RegExp; reply: string }[] = [
   { match: /livraison|delai|délai|expedition|expédition/i, reply: "La livraison standard prend 3 à 5 jours ouvrés (4,90 € par vendeur, offerte dès 80 €). L'option express ajoute 6,90 €." },
   { match: /retour|remboursement|echange|échange/i, reply: "Vous avez 14 jours pour retourner un article. Ouvrez « Mes commandes », choisissez la commande, puis « Demander un retour ». Le remboursement arrive sous 5 jours après réception." },
-  { match: /paiement|carte|paypal|stripe|virement/i, reply: "Nous acceptons la carte bancaire (Stripe), PayPal, le virement et le paiement à la livraison. Tous les paiements sont chiffrés." },
+  { match: /paiement|carte|paypal|stripe|virement/i, reply: "Le paiement se fait par virement bancaire. Les coordonnées du compte s'affichent après la commande et sont aussi envoyées par email." },
   { match: /vendre|vendeur|boutique|commission/i, reply: "Pour vendre, cliquez sur « Devenir vendeur ». La commission est de 10 % par défaut. L'inscription est gratuite, la validation KYC prend 24 à 48 h." },
   { match: /suivi|commande|tracking|colis/i, reply: "Le suivi est dans « Mon compte › Mes commandes ». Vous recevez aussi un email et une notification à chaque changement de statut." },
   { match: /promo|code|reduction|réduction/i, reply: "Essayez le code BIENVENUE10 (−10 % dès 30 €) ou FLASH15 (−15 % dès 50 €)." },

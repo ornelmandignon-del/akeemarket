@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CreditCard, Banknote, Landmark, Wallet, Truck, Zap } from "lucide-react";
+import { Check, Landmark, Truck, Zap } from "lucide-react";
 import { checkoutAction } from "@/app/actions/cart";
 import { formatPrice, PAYMENT_LABELS } from "@/lib/utils";
 import { Alert } from "./ui";
@@ -20,6 +20,7 @@ export function CheckoutForm({
   total,
   addresses,
   userName,
+  bank,
   error,
 }: {
   lines: Line[];
@@ -30,11 +31,11 @@ export function CheckoutForm({
   total: number;
   addresses: Address[];
   userName: string;
+  bank: { enabled: boolean; accountHolder: string; bankName: string; iban: string; bic: string; instructions: string };
   error?: string;
 }) {
   const [step, setStep] = useState(1);
   const [shippingMode, setShippingMode] = useState("standard");
-  const [payment, setPayment] = useState("CARD");
   const def = addresses.find((a) => a.isDefault) ?? addresses[0];
   const [form, setForm] = useState({
     fullName: def?.fullName ?? userName,
@@ -77,7 +78,15 @@ export function CheckoutForm({
           })}
         </ol>
 
-        {error && <div className="mb-4"><Alert>Adresse incomplète : renseignez la rue, la ville et le code postal.</Alert></div>}
+        {error && (
+          <div className="mb-4">
+            <Alert>
+              {error === "virement"
+                ? "Le paiement par virement est momentanément indisponible. Réessayez plus tard."
+                : "Adresse incomplète : renseignez la rue, la ville et le code postal."}
+            </Alert>
+          </div>
+        )}
 
         <form action={checkoutAction} className="space-y-5">
           {/* STEP 1 */}
@@ -158,28 +167,33 @@ export function CheckoutForm({
 
           {/* STEP 3 */}
           <section className={step === 3 ? "block" : "hidden"} aria-labelledby="step3">
-            <h2 id="step3" className="font-heading text-lg font-bold">Paiement</h2>
-            <div className="mt-3 space-y-2">
-              {[
-                { id: "CARD", icon: CreditCard, note: "Stripe · 3D Secure" },
-                { id: "PAYPAL", icon: Wallet, note: "Redirection PayPal" },
-                { id: "COD", icon: Banknote, note: "Vous payez au livreur" },
-                { id: "TRANSFER", icon: Landmark, note: "IBAN envoyé par email" },
-              ].map((p) => (
-                <label key={p.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${payment === p.id ? "border-brand-600 bg-brand-50/60 dark:bg-brand-500/10" : "border-slate-200 dark:border-slate-800"}`}>
-                  <input type="radio" name="paymentMethod" value={p.id} checked={payment === p.id} onChange={() => setPayment(p.id)} className="h-4 w-4 text-brand-600" />
-                  <p.icon className="h-5 w-5 text-brand-600 dark:text-brand-300" />
-                  <span className="text-sm font-medium">{PAYMENT_LABELS[p.id]}</span>
-                  <span className="ml-auto hidden text-xs text-slate-500 sm:block">{p.note}</span>
-                </label>
-              ))}
+            <h2 id="step3" className="font-heading text-lg font-bold">Paiement par virement bancaire</h2>
+            <input type="hidden" name="paymentMethod" value="TRANSFER" />
+            <div className="mt-3 rounded-xl border border-brand-600 bg-brand-50/60 p-4 dark:bg-brand-500/10">
+              <div className="flex items-center gap-3">
+                <Landmark className="h-5 w-5 text-brand-600 dark:text-brand-300" />
+                <span className="text-sm font-medium">{PAYMENT_LABELS.TRANSFER}</span>
+              </div>
+              {bank.iban ? (
+                <dl className="mt-3 space-y-1.5 text-sm">
+                  {bank.accountHolder && <div className="flex justify-between gap-2"><dt className="text-slate-500">Titulaire du compte</dt><dd className="text-right font-semibold">{bank.accountHolder}</dd></div>}
+                  {bank.bankName && <div className="flex justify-between gap-2"><dt className="text-slate-500">Banque</dt><dd className="text-right font-semibold">{bank.bankName}</dd></div>}
+                  <div className="flex justify-between gap-2"><dt className="text-slate-500">IBAN</dt><dd className="break-all text-right font-mono font-semibold">{bank.iban}</dd></div>
+                  {bank.bic && <div className="flex justify-between gap-2"><dt className="text-slate-500">BIC</dt><dd className="text-right font-mono font-semibold">{bank.bic}</dd></div>}
+                  <div className="flex justify-between gap-2"><dt className="text-slate-500">Montant</dt><dd className="font-semibold">{formatPrice(grandTotal)}</dd></div>
+                  <div className="flex justify-between gap-2"><dt className="text-slate-500">Référence</dt><dd className="text-right text-xs text-slate-600 dark:text-slate-400">Votre numéro de commande</dd></div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Les coordonnées bancaires s&apos;affichent après la commande et sont envoyées par email.</p>
+              )}
+              {bank.instructions && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{bank.instructions}</p>}
             </div>
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-              Démonstration : aucun débit réel n&apos;est effectué. En production, Stripe et PayPal sont branchés via AKEE_STRIPE_SECRET et AKEE_PAYPAL_SECRET.
-            </p>
+            {!bank.enabled && (
+              <div className="mt-3"><Alert>Le paiement par virement est momentanément indisponible.</Alert></div>
+            )}
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={() => setStep(2)} className="btn-outline">← Retour</button>
-              <button type="submit" className="btn-primary flex-1 py-3">Payer {formatPrice(grandTotal)} et confirmer</button>
+              <button type="submit" disabled={!bank.enabled} className="btn-primary flex-1 py-3 disabled:cursor-not-allowed disabled:opacity-50">Confirmer ma commande — {formatPrice(grandTotal)}</button>
             </div>
           </section>
 

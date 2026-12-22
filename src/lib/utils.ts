@@ -120,7 +120,7 @@ export const PAYMENT_LABELS: Record<string, string> = {
 };
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {
-  PENDING: "En attente de paiement",
+  PENDING: "En attente du virement",
   PAID: "Payée",
   PREPARING: "En préparation",
   SHIPPED: "Expédiée",
@@ -150,7 +150,7 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  PENDING: "En attente",
+  PENDING: "En attente de virement",
   PAID: "Payé",
   REFUNDED: "Remboursé",
   FAILED: "Échoué",
@@ -160,5 +160,5 @@ export const PAYMENT_SHORT: Record<string, string> = {
   CARD: "Carte",
   PAYPAL: "PayPal",
   COD: "À la livraison",
-  TRANSFER: "Virement",
+  TRANSFER: "Virement bancaire",
 };

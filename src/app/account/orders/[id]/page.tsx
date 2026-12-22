@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { AccountShell } from "@/components/account-shell";
 import { Alert, StatusPill } from "@/components/ui";
 import { requestReturnAction } from "@/app/actions/account";
+import { BankTransferDetails } from "@/components/bank-transfer-details";
 import { formatPrice, parseJson, ORDER_STEPS, ORDER_STEPS as steps, dateLabel, PAYMENT_LABELS, ORDER_STATUS_LABELS } from "@/lib/utils";
 
 export default async function OrderDetailPage(
@@ -92,6 +93,9 @@ export default async function OrderDetailPage(
         </div>
 
         <aside className="space-y-4">
+          {order.paymentMethod === "TRANSFER" && order.paymentStatus === "PENDING" && (
+            <BankTransferDetails amount={order.total} reference={order.number} />
+          )}
           <div className="card p-5">
             <h2 className="font-heading text-sm font-bold">Récapitulatif</h2>
             <dl className="mt-3 space-y-1.5 text-sm">

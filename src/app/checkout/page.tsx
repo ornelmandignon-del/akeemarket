@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { getCartDetails, applyCouponToTotals } from "@/lib/cart";
+import { getSiteSettings } from "@/lib/site-settings";
 import { CheckoutForm } from "@/components/checkout-form";
-import { Alert, Breadcrumbs } from "@/components/ui";
+import { Breadcrumbs } from "@/components/ui";
 
 export const metadata = { title: "Commande" };
 
@@ -18,6 +19,7 @@ export default async function CheckoutPage(props: { searchParams: Promise<{ erro
   if (!lines.length) redirect("/cart");
   const t = await applyCouponToTotals(totals, totals.subtotal);
   const addresses = await prisma.address.findMany({ where: { userId: session.id }, orderBy: { isDefault: "desc" } });
+  const settings = await getSiteSettings();
 
   return (
     <div className="container-page py-8">
@@ -32,9 +34,16 @@ export default async function CheckoutPage(props: { searchParams: Promise<{ erro
         total={t.total}
         addresses={addresses}
         userName={session.name}
+        bank={{
+          enabled: settings.bankTransferEnabled === "true",
+          accountHolder: settings.bankAccountHolder,
+          bankName: settings.bankName,
+          iban: settings.bankIban,
+          bic: settings.bankBic,
+          instructions: settings.bankTransferInstructions,
+        }}
         error={searchParams.error}
       />
-      <div className="mt-6"><Alert tone="info">{tr("checkout.demoNote")}</Alert></div>
     </div>
   );
 }

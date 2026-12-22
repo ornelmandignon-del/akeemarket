@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin-shell";
 import { Alert } from "@/components/ui";
 import { saveSettingsAction } from "@/app/actions/admin";
+import { SITE_SETTING_DEFAULTS } from "@/lib/site-settings";
 
 export const metadata = { title: "Paramètres" };
 
@@ -52,6 +53,39 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
               <label className="label" htmlFor="defaultCommission">Commission globale (%)</label>
               <input id="defaultCommission" name="defaultCommission" type="number" min="0" max="50" step="0.5" className="input" defaultValue={settings.defaultCommission ?? "10"} />
               <p className="mt-1 text-[11px] text-slate-500">Appliquée aux vendeurs actuellement à 10 %. Les taux personnalisés sont conservés.</p>
+            </div>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-heading text-sm font-bold">Virement bancaire</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Seul moyen de paiement proposé à la commande. Ces coordonnées sont stockées sur le serveur et affichées à l&apos;acheteur après sa commande.
+            </p>
+            <div className="mt-3 space-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="bankTransferEnabled" defaultChecked={(settings.bankTransferEnabled ?? SITE_SETTING_DEFAULTS.bankTransferEnabled) === "true"} className="h-4 w-4" />
+                Proposer le virement bancaire à la commande
+              </label>
+              <div>
+                <label className="label" htmlFor="bankAccountHolder">Titulaire du compte</label>
+                <input id="bankAccountHolder" name="bankAccountHolder" className="input" defaultValue={settings.bankAccountHolder ?? SITE_SETTING_DEFAULTS.bankAccountHolder} />
+              </div>
+              <div>
+                <label className="label" htmlFor="bankName">Banque</label>
+                <input id="bankName" name="bankName" className="input" defaultValue={settings.bankName ?? SITE_SETTING_DEFAULTS.bankName} />
+              </div>
+              <div>
+                <label className="label" htmlFor="bankIban">IBAN</label>
+                <input id="bankIban" name="bankIban" className="input font-mono" defaultValue={settings.bankIban ?? SITE_SETTING_DEFAULTS.bankIban} placeholder="FR76 3000 6000 …" />
+              </div>
+              <div>
+                <label className="label" htmlFor="bankBic">BIC</label>
+                <input id="bankBic" name="bankBic" className="input font-mono" defaultValue={settings.bankBic ?? SITE_SETTING_DEFAULTS.bankBic} placeholder="BNPAFRPP" />
+              </div>
+              <div>
+                <label className="label" htmlFor="bankTransferInstructions">Instructions pour l&apos;acheteur</label>
+                <textarea id="bankTransferInstructions" name="bankTransferInstructions" rows={2} className="input" defaultValue={settings.bankTransferInstructions ?? SITE_SETTING_DEFAULTS.bankTransferInstructions} />
+              </div>
             </div>
           </section>
 

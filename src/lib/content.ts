@@ -85,7 +85,7 @@ export const faqItems = [
   { q: "Comment suivre ma commande ?", a: "Depuis Mon compte › Mes commandes, cliquez sur la commande pour voir le statut et le numéro de suivi. Un email est envoyé à chaque étape." },
   { q: "Quels sont les délais de livraison ?", a: "3 à 5 jours ouvrés en standard, 24 à 48 h en express. Chaque vendeur expédie ses produits ; la livraison est offerte dès 80 € par vendeur." },
   { q: "Comment retourner un article ?", a: "Vous avez 14 jours. Ouvrez la commande dans votre espace client et cliquez sur « Demander un retour ». Le remboursement est traité sous 5 jours après réception." },
-  { q: "Quels moyens de paiement acceptez-vous ?", a: "Carte bancaire (Stripe), PayPal, virement et paiement à la livraison. Toutes les transactions sont chiffrées." },
+  { q: "Quel moyen de paiement acceptez-vous ?", a: "Le virement bancaire. Les coordonnées du compte s'affichent après la commande et sont aussi envoyées par email." },
   { q: "Comment devenir vendeur ?", a: "Créez un compte vendeur, complétez le KYC (identité, entreprise, IBAN) et attendez la validation (24 à 48 h). Aucun abonnement n'est obligatoire." },
   { q: "Quelle commission prélevez-vous ?", a: "10 % par défaut sur le prix hors livraison. La commission peut être ajustée par catégorie ou par vendeur par l'administration." },
   { q: "Quand suis-je payé en tant que vendeur ?", a: "Les ventes sont créditées sur votre portefeuille dès le paiement. Les retraits sont versés sous 7 jours ouvrés." },

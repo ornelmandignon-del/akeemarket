@@ -5,8 +5,9 @@ import { getSession } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { formatPrice, parseJson, PAYMENT_LABELS, dateLabel } from "@/lib/utils";
 import { EmptyState } from "@/components/ui";
+import { BankTransferDetails } from "@/components/bank-transfer-details";
 
-export const metadata = { title: "Commande confirmée" };
+export const metadata = { title: "Commande enregistrée" };
 
 export default async function SuccessPage(props: { searchParams: Promise<{ order?: string }> }) {
   const searchParams = await props.searchParams;
@@ -37,7 +38,11 @@ export default async function SuccessPage(props: { searchParams: Promise<{ order
           Commande <span className="font-mono font-semibold">{order.number}</span> · {dateLabel(order.createdAt)} · {PAYMENT_LABELS[order.paymentMethod]}
         </p>
 
-        <div className="card mt-8 p-5 text-left">
+        {order.paymentMethod === "TRANSFER" && order.paymentStatus === "PENDING" && (
+          <BankTransferDetails amount={order.total} reference={order.number} />
+        )}
+
+        <div className="card mt-4 p-5 text-left">
           <h2 className="flex items-center gap-2 font-heading text-base font-bold"><Package className="h-4 w-4" /> {tr("checkout.summary")}</h2>
           <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
             {order.items.map((it) => (

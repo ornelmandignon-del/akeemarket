@@ -177,6 +177,15 @@ export async function saveSettingsAction(formData: FormData) {
     if (value === "") continue;
     await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
   }
+  // Coordonnées du virement bancaire : une valeur vide efface la clé.
+  const bankKeys = ["bankAccountHolder", "bankName", "bankIban", "bankBic", "bankTransferInstructions"];
+  if (bankKeys.some((key) => formData.has(key))) {
+    for (const key of bankKeys) {
+      const value = String(formData.get(key) ?? "").trim();
+      await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+    }
+    await putSettings({ bankTransferEnabled: String(formData.get("bankTransferEnabled") ?? "") === "on" ? "true" : "false" });
+  }
   const commission = Number(formData.get("defaultCommission") ?? 10);
   if (commission > 0) {
     await prisma.vendor.updateMany({ where: { commission: 10 }, data: { commission } });

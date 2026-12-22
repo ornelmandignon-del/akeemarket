@@ -30,6 +30,13 @@ export const SITE_SETTING_DEFAULTS = {
   googleSiteVerification: "",
   googleAdsId: "",
   googleMapsKey: "",
+  // Coordonnées du virement bancaire, le seul moyen de paiement proposé.
+  bankTransferEnabled: "true",
+  bankAccountHolder: "Akeemarket",
+  bankName: "",
+  bankIban: "",
+  bankBic: "",
+  bankTransferInstructions: "Indiquez le numéro de commande comme référence du virement.",
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
