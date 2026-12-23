@@ -10,8 +10,14 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
   const searchParams = await props.searchParams;
   const rows = await prisma.setting.findMany();
   const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  // On ne renvoie jamais la clé Resend dans la page : on indique seulement si elle existe.
-  const hasResendKey = (settings.resendApiKey ?? "").trim() !== "" || (process.env.AKEE_RESEND_API_KEY ?? "").trim() !== "";
+  // On ne renvoie jamais la clé Resend dans la page : on indique seulement d'où elle vient.
+  const hasStoredKey = (settings.resendApiKey ?? "").trim() !== "";
+  const hasEnvKey = (process.env.AKEE_RESEND_API_KEY ?? "").trim() !== "";
+  const mailStatus = hasStoredKey
+    ? "Clé Resend enregistrée dans l'admin : les emails partent réellement."
+    : hasEnvKey
+      ? "Clé Resend fournie par la variable d'environnement AKEE_RESEND_API_KEY. Saisissez une clé ici pour la remplacer."
+      : "Aucune clé Resend : les emails sont écrits dans le journal du serveur (mode démo).";
 
   return (
     <AdminShell title="Paramètres" subtitle="Commission, taxes, SEO et emails transactionnels.">
@@ -93,11 +99,7 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
 
           <section className="card p-5">
             <h2 className="font-heading text-sm font-bold">Emails d&apos;envoi (Resend)</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {hasResendKey
-                ? "Une clé Resend est enregistrée : les emails partent réellement."
-                : "Aucune clé Resend : les emails sont écrits dans le journal du serveur (mode démo)."}
-            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{mailStatus}</p>
             <div className="mt-3 space-y-3">
               <div>
                 <label className="label" htmlFor="resendApiKey">Clé API Resend</label>
@@ -107,7 +109,7 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
                   type="password"
                   autoComplete="off"
                   className="input font-mono"
-                  placeholder={hasResendKey ? "Clé enregistrée — laisser vide pour la garder" : "re_…"}
+                  placeholder={hasStoredKey ? "Clé enregistrée — laisser vide pour la garder" : "re_…"}
                 />
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-500">
                   La clé est stockée en base et n&apos;est jamais réaffichée.
@@ -115,7 +117,7 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="clearResendApiKey" className="h-4 w-4" />
-                Effacer la clé enregistrée (retour au mode démo)
+                Effacer la clé enregistrée dans l&apos;admin
               </label>
               <div>
                 <label className="label" htmlFor="mailFrom">Expéditeur (From)</label>

@@ -1,7 +1,4 @@
-import { prisma } from "@/lib/prisma";
-
-/** Clés d'envoi des emails, modifiables depuis l'admin. */
-export const MAIL_SETTING_KEYS = ["resendApiKey", "mailFrom"] as const;
+import { setSetting } from "@/lib/site-settings";
 
 /**
  * Enregistre les réglages d'envoi saisis dans l'admin.
@@ -10,13 +7,9 @@ export const MAIL_SETTING_KEYS = ["resendApiKey", "mailFrom"] as const;
  */
 export async function saveMailSettings(formData: FormData): Promise<void> {
   if (formData.has("mailFrom")) {
-    const mailFrom = String(formData.get("mailFrom") ?? "").trim();
-    await prisma.setting.upsert({ where: { key: "mailFrom" }, update: { value: mailFrom }, create: { key: "mailFrom", value: mailFrom } });
+    await setSetting("mailFrom", String(formData.get("mailFrom") ?? "").trim());
   }
   const resendKey = String(formData.get("resendApiKey") ?? "").trim();
-  if (resendKey) {
-    await prisma.setting.upsert({ where: { key: "resendApiKey" }, update: { value: resendKey }, create: { key: "resendApiKey", value: resendKey } });
-  } else if (String(formData.get("clearResendApiKey") ?? "") === "on") {
-    await prisma.setting.upsert({ where: { key: "resendApiKey" }, update: { value: "" }, create: { key: "resendApiKey", value: "" } });
-  }
+  if (resendKey) await setSetting("resendApiKey", resendKey);
+  else if (String(formData.get("clearResendApiKey") ?? "") === "on") await setSetting("resendApiKey", "");
 }

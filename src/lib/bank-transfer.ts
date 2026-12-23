@@ -1,5 +1,4 @@
-import { prisma } from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings, setSetting } from "@/lib/site-settings";
 
 /** Clés des coordonnées bancaires, modifiables depuis l'admin. */
 export const BANK_SETTING_KEYS = [
@@ -16,15 +15,10 @@ export const BANK_SETTING_KEYS = [
  */
 export async function saveBankTransferSettings(formData: FormData): Promise<boolean> {
   for (const key of BANK_SETTING_KEYS) {
-    const value = String(formData.get(key) ?? "").trim();
-    await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+    await setSetting(key, String(formData.get(key) ?? "").trim());
   }
   const enabled = String(formData.get("bankTransferEnabled") ?? "") === "on";
-  await prisma.setting.upsert({
-    where: { key: "bankTransferEnabled" },
-    update: { value: enabled ? "true" : "false" },
-    create: { key: "bankTransferEnabled", value: enabled ? "true" : "false" },
-  });
+  await setSetting("bankTransferEnabled", enabled ? "true" : "false");
   return enabled;
 }
 

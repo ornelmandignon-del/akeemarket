@@ -27,6 +27,11 @@ async function mailConfig(): Promise<{ apiKey: string; from: string }> {
   };
 }
 
+/** Échappe le texte inséré dans le HTML (noms, réglages saisis dans l'admin). */
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 function layout(title: string, body: string) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f7fa;padding:24px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1a1a1a">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:28px">
@@ -43,13 +48,14 @@ function button(label: string, href: string) {
 }
 
 function greeting(name: string): string {
-  return `<p style="margin:0 0 12px">Bonjour ${name},</p>`;
+  return `<p style="margin:0 0 12px">Bonjour ${escapeHtml(name)},</p>`;
 }
 
 /**
- * Send one email with Resend when AKEE_RESEND_API_KEY is set.
- * Without a key nothing leaves the server: the message goes to the log with a
- * `[mail:demo]` tag, and the caller can still show the link on screen.
+ * Send one email with Resend when a key is set in the admin (or, as a
+ * fallback, in AKEE_RESEND_API_KEY). Without a key nothing leaves the server:
+ * the message goes to the log with a `[mail:demo]` tag, and the caller can
+ * still show the link on screen.
  */
 export async function sendMail(mail: Mail): Promise<MailResult> {
   const { apiKey, from } = await mailConfig();
@@ -147,11 +153,11 @@ export async function sendOrderConfirmationEmail(to: string, name: string, order
   const htmlRows = rows
     .map(
       (row) =>
-        `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${row.label}</td><td style="padding:4px 0;font-weight:600">${row.value}</td></tr>`
+        `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${row.label}</td><td style="padding:4px 0;font-weight:600">${escapeHtml(row.value)}</td></tr>`
     )
     .join("");
   const instructions = settings.bankTransferInstructions
-    ? `<p style="margin:12px 0 0;font-size:13px;color:#64748b">${settings.bankTransferInstructions}</p>`
+    ? `<p style="margin:12px 0 0;font-size:13px;color:#64748b">${escapeHtml(settings.bankTransferInstructions)}</p>`
     : "";
 
   return sendMail({

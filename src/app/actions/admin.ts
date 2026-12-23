@@ -9,7 +9,7 @@ import { closeUnpaidOrder, refundOrderPayment, settleOrderPayment } from "@/lib/
 import { updatePayoutStatus } from "@/lib/payouts";
 import { sendOrderShippedEmail } from "@/lib/mail";
 import { saveUploadedImage } from "@/lib/upload";
-import { safeColor, safeGoogleId } from "@/lib/site-settings";
+import { safeColor, safeGoogleId, setSetting, type SiteSettingKey } from "@/lib/site-settings";
 import { BANK_SETTING_KEYS, saveBankTransferSettings } from "@/lib/bank-transfer";
 import { saveMailSettings } from "@/lib/mail-settings";
 
@@ -18,9 +18,9 @@ async function admin() {
 }
 
 /** Écrit une série de paramètres. Une valeur vide efface la clé. */
-async function putSettings(entries: Record<string, string>) {
+async function putSettings(entries: Partial<Record<SiteSettingKey, string>>) {
   for (const [key, value] of Object.entries(entries)) {
-    await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+    if (value !== undefined) await setSetting(key as SiteSettingKey, value);
   }
 }
 
@@ -184,9 +184,7 @@ export async function saveSettingsAction(formData: FormData) {
     await saveBankTransferSettings(formData);
   }
   // Envoi des emails : la clé Resend est stockée en base, jamais réaffichée.
-  if (formData.has("mailFrom") || formData.has("resendApiKey")) {
-    await saveMailSettings(formData);
-  }
+  await saveMailSettings(formData);
   const commission = Number(formData.get("defaultCommission") ?? 10);
   if (commission > 0) {
     await prisma.vendor.updateMany({ where: { commission: 10 }, data: { commission } });

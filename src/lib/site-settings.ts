@@ -58,6 +58,11 @@ function normalize(key: SiteSettingKey, value: string | undefined): string {
   return text === "" && fallback !== "" ? fallback : text;
 }
 
+/** Écrit un paramètre en base (crée la clé si besoin). */
+export async function setSetting(key: SiteSettingKey, value: string): Promise<void> {
+  await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+}
+
 /** Lit tous les paramètres une fois par requête. */
 export const getSiteSettings = memoize(async (): Promise<SiteSettings> => {
   const rows = await prisma.setting.findMany({ where: { key: { in: SITE_SETTING_KEYS as unknown as string[] } } });
