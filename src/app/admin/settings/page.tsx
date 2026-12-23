@@ -10,6 +10,8 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
   const searchParams = await props.searchParams;
   const rows = await prisma.setting.findMany();
   const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  // On ne renvoie jamais la clé Resend dans la page : on indique seulement si elle existe.
+  const hasResendKey = (settings.resendApiKey ?? "").trim() !== "" || (process.env.AKEE_RESEND_API_KEY ?? "").trim() !== "";
 
   return (
     <AdminShell title="Paramètres" subtitle="Commission, taxes, SEO et emails transactionnels.">
@@ -90,9 +92,48 @@ export default async function AdminSettingsPage(props: { searchParams: Promise<{
           </section>
 
           <section className="card p-5">
-            <h2 className="font-heading text-sm font-bold">Emails & SEO</h2>
+            <h2 className="font-heading text-sm font-bold">Emails d&apos;envoi (Resend)</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {hasResendKey
+                ? "Une clé Resend est enregistrée : les emails partent réellement."
+                : "Aucune clé Resend : les emails sont écrits dans le journal du serveur (mode démo)."}
+            </p>
+            <div className="mt-3 space-y-3">
+              <div>
+                <label className="label" htmlFor="resendApiKey">Clé API Resend</label>
+                <input
+                  id="resendApiKey"
+                  name="resendApiKey"
+                  type="password"
+                  autoComplete="off"
+                  className="input font-mono"
+                  placeholder={hasResendKey ? "Clé enregistrée — laisser vide pour la garder" : "re_…"}
+                />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-500">
+                  La clé est stockée en base et n&apos;est jamais réaffichée.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="clearResendApiKey" className="h-4 w-4" />
+                Effacer la clé enregistrée (retour au mode démo)
+              </label>
+              <div>
+                <label className="label" htmlFor="mailFrom">Expéditeur (From)</label>
+                <input
+                  id="mailFrom"
+                  name="mailFrom"
+                  className="input"
+                  defaultValue={settings.mailFrom ?? ""}
+                  placeholder="Akeemarket <no-reply@akeemarket.com>"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-heading text-sm font-bold">SEO</h2>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              SMTP/Resend se configure via <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">AKEE_RESEND_API_KEY</code>. Les métadonnées SEO sont générées par page, le sitemap est disponible sur <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">/sitemap.xml</code>.
+              Les métadonnées SEO sont générées par page, le sitemap est disponible sur <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">/sitemap.xml</code>.
             </p>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Sauvegardes : <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">npm run db:seed</code> réinitialise les données de démo.</p>
           </section>

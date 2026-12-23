@@ -1,9 +1,31 @@
-const API_KEY = process.env.AKEE_RESEND_API_KEY;
-const FROM = process.env.AKEE_MAIL_FROM ?? "Akeemarket <no-reply@akeemarket.com>";
+import { formatPrice } from "./utils";
+
+const DEFAULT_FROM = "Akeemarket <no-reply@akeemarket.com>";
 const BASE_URL = (process.env.AKEE_NEXT_PUBLIC_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 type Mail = { to: string; subject: string; text: string; html: string };
 export type MailResult = { sent: boolean; demo: boolean };
+
+/**
+ * Réglages d'envoi : la clé Resend et l'expéditeur viennent de l'admin
+ * (base de données). Les variables d'environnement servent de repli.
+ */
+async function mailConfig(): Promise<{ apiKey: string; from: string }> {
+  let dbKey = "";
+  let dbFrom = "";
+  try {
+    const { getSiteSettings } = await import("./site-settings");
+    const settings = await getSiteSettings();
+    dbKey = settings.resendApiKey.trim();
+    dbFrom = settings.mailFrom.trim();
+  } catch {
+    // Base indisponible (tests hors serveur) : on garde les variables d'environnement.
+  }
+  return {
+    apiKey: dbKey || process.env.AKEE_RESEND_API_KEY || "",
+    from: dbFrom || process.env.AKEE_MAIL_FROM || DEFAULT_FROM,
+  };
+}
 
 function layout(title: string, body: string) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f7fa;padding:24px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1a1a1a">
@@ -30,7 +52,8 @@ function greeting(name: string): string {
  * `[mail:demo]` tag, and the caller can still show the link on screen.
  */
 export async function sendMail(mail: Mail): Promise<MailResult> {
-  if (!API_KEY) {
+  const { apiKey, from } = await mailConfig();
+  if (!apiKey) {
     console.log(`[mail:demo] to=${mail.to} subject="${mail.subject}"\n${mail.text}`);
     return { sent: false, demo: true };
   }
@@ -38,8 +61,8 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
     });
     if (!res.ok) {
       console.error(`[mail] Resend a refusé l'envoi (${res.status}) : ${await res.text()}`);
@@ -99,6 +122,45 @@ export async function sendOrderShippedEmail(to: string, name: string, orderNumbe
     html: layout(
       `Commande ${orderNumber} expédiée`,
       `${greeting(name)}<p style="margin:0">Votre commande est en route.${suivi}</p>${button("Suivre ma commande", `${BASE_URL}/account/orders`)}`
+    ),
+  });
+}
+
+/**
+ * Confirmation d'une commande à régler par virement : les coordonnées
+ * bancaires viennent des réglages serveur (modifiables dans l'admin).
+ */
+export async function sendOrderConfirmationEmail(to: string, name: string, orderNumber: string, total: number) {
+  const { getSiteSettings } = await import("./site-settings");
+  const settings = await getSiteSettings();
+  const amount = formatPrice(total);
+  const rows: { label: string; value: string }[] = [
+    { label: "Titulaire du compte", value: settings.bankAccountHolder },
+    { label: "Banque", value: settings.bankName },
+    { label: "IBAN", value: settings.bankIban },
+    { label: "BIC", value: settings.bankBic },
+    { label: "Montant", value: amount },
+    { label: "Référence de commande", value: orderNumber },
+  ].filter((row) => row.value.trim() !== "");
+
+  const lines = rows.map((row) => `${row.label} : ${row.value}`).join("\n");
+  const htmlRows = rows
+    .map(
+      (row) =>
+        `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${row.label}</td><td style="padding:4px 0;font-weight:600">${row.value}</td></tr>`
+    )
+    .join("");
+  const instructions = settings.bankTransferInstructions
+    ? `<p style="margin:12px 0 0;font-size:13px;color:#64748b">${settings.bankTransferInstructions}</p>`
+    : "";
+
+  return sendMail({
+    to,
+    subject: `Commande ${orderNumber} enregistrée — paiement par virement`,
+    text: `Bonjour ${name},\n\nVotre commande ${orderNumber} est enregistrée. Pour la régler, effectuez un virement bancaire avec ces coordonnées :\n\n${lines}\n\n${settings.bankTransferInstructions}\nVotre commande sera préparée dès réception du virement.\n\nSuivez votre commande depuis votre compte : ${BASE_URL}/account/orders`,
+    html: layout(
+      `Commande ${orderNumber} enregistrée`,
+      `${greeting(name)}<p style="margin:0 0 12px">Votre commande est enregistrée. Pour la régler, effectuez un virement bancaire avec ces coordonnées :</p><table style="border-collapse:collapse;font-size:14px">${htmlRows}</table>${instructions}<p style="margin:12px 0 0">Votre commande sera préparée dès réception du virement.</p>${button("Suivre ma commande", `${BASE_URL}/account/orders`)}`
     ),
   });
 }

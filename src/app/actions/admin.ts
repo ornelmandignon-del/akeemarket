@@ -10,6 +10,8 @@ import { updatePayoutStatus } from "@/lib/payouts";
 import { sendOrderShippedEmail } from "@/lib/mail";
 import { saveUploadedImage } from "@/lib/upload";
 import { safeColor, safeGoogleId } from "@/lib/site-settings";
+import { BANK_SETTING_KEYS, saveBankTransferSettings } from "@/lib/bank-transfer";
+import { saveMailSettings } from "@/lib/mail-settings";
 
 async function admin() {
   return requireUser(["ADMIN"], "/admin");
@@ -178,13 +180,12 @@ export async function saveSettingsAction(formData: FormData) {
     await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
   }
   // Coordonnées du virement bancaire : une valeur vide efface la clé.
-  const bankKeys = ["bankAccountHolder", "bankName", "bankIban", "bankBic", "bankTransferInstructions"];
-  if (bankKeys.some((key) => formData.has(key))) {
-    for (const key of bankKeys) {
-      const value = String(formData.get(key) ?? "").trim();
-      await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
-    }
-    await putSettings({ bankTransferEnabled: String(formData.get("bankTransferEnabled") ?? "") === "on" ? "true" : "false" });
+  if (BANK_SETTING_KEYS.some((key) => formData.has(key))) {
+    await saveBankTransferSettings(formData);
+  }
+  // Envoi des emails : la clé Resend est stockée en base, jamais réaffichée.
+  if (formData.has("mailFrom") || formData.has("resendApiKey")) {
+    await saveMailSettings(formData);
   }
   const commission = Number(formData.get("defaultCommission") ?? 10);
   if (commission > 0) {

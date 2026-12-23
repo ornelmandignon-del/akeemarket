@@ -1,5 +1,10 @@
-import { cache } from "react";
+import * as React from "react";
 import { prisma } from "@/lib/prisma";
+
+// React.cache exists in the Next.js server runtime; in plain Node tests it is missing.
+const memoize = typeof (React as { cache?: unknown }).cache === "function"
+  ? (React as unknown as { cache: <T>(fn: T) => T }).cache
+  : <T,>(fn: T) => fn;
 
 /**
  * Paramètres modifiables depuis l'admin. Les défauts servent quand la clé
@@ -37,6 +42,9 @@ export const SITE_SETTING_DEFAULTS = {
   bankIban: "",
   bankBic: "",
   bankTransferInstructions: "Indiquez le numéro de commande comme référence du virement.",
+  // Envoi des emails (Resend), modifiable dans l'admin. Vide = mode démo.
+  resendApiKey: "",
+  mailFrom: "",
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
@@ -51,7 +59,7 @@ function normalize(key: SiteSettingKey, value: string | undefined): string {
 }
 
 /** Lit tous les paramètres une fois par requête. */
-export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
+export const getSiteSettings = memoize(async (): Promise<SiteSettings> => {
   const rows = await prisma.setting.findMany({ where: { key: { in: SITE_SETTING_KEYS as unknown as string[] } } });
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const out = {} as SiteSettings;

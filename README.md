@@ -195,7 +195,7 @@ Toutes les variables sont préfixées `AKEE_`. Voir `.env.example`.
 | `AKEE_JWT_SECRET` | oui | Signature des sessions (32+ caractères) |
 | `AKEE_NEXT_PUBLIC_URL` | non | URL publique (sitemap, liens) |
 | `AKEE_STRIPE_SECRET` / `AKEE_PAYPAL_SECRET` | non | Paiements réels (le checkout est simulé sans clé) |
-| `AKEE_RESEND_API_KEY`, `AKEE_MAIL_FROM` | non | Emails transactionnels |
+| `AKEE_RESEND_API_KEY`, `AKEE_MAIL_FROM` | non | Emails transactionnels (repli si rien n'est saisi dans Admin › Paramètres) |
 | `AKEE_CLOUDINARY_*` / `AKEE_MEILISEARCH_*` | non | Médias et recherche externe (fallback SQL fourni) |
 | `AKEE_DEFAULT_COMMISSION`, `AKEE_DEFAULT_CURRENCY` | non | Paramètres marketplace |
 
@@ -247,7 +247,7 @@ Collection Postman : `postman/Akeemarket.postman_collection.json`.
 ## 10. Notes d'implémentation
 
 - **Paiements** : le tunnel est fonctionnel en mode démo (aucun débit). Stripe/PayPal se branchent dans `src/app/actions/cart.ts` (`checkoutAction`) avec les variables `AKEE_*`.
-- **Emails** : avec `AKEE_RESEND_API_KEY` et `AKEE_MAIL_FROM`, les emails (vérification, mot de passe, commande payée, expédition, remboursement) partent via Resend. Sans clé, ils sont écrits dans le journal du serveur et les liens restent affichés à l'écran (mode démo).
+- **Emails** : la clé Resend et l'expéditeur se saisissent dans Admin › Paramètres › Emails d'envoi (stockés en base, clé jamais réaffichée). `AKEE_RESEND_API_KEY` et `AKEE_MAIL_FROM` servent de repli. Sans clé, les emails (vérification, mot de passe, commande payée, expédition, remboursement, confirmation de virement) sont écrits dans le journal du serveur (mode démo).
 - **Recherche** : fallback SQL prêt ; Meilisearch se branche dans `/api/products` et `src/app/products/page.tsx`.
 - **Messagerie** : persistance en base et notifications ; le temps réel (Socket.io/Pusher) reste à brancher.
 - **Factures** : page facture avec impression navigateur (« Enregistrer en PDF »).

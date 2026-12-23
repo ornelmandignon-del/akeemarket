@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { readCart, writeCart, CART_COOKIE, COUPON_COOKIE, getCartDetails, applyCouponToTotals } from "@/lib/cart";
 import { getSession } from "@/lib/auth";
-import { getSiteSettings } from "@/lib/site-settings";
+import { resolveBankTransferPayment } from "@/lib/bank-transfer";
 import { orderNumber } from "@/lib/utils";
+import { sendOrderConfirmationEmail } from "@/lib/mail";
 import { takeStock, takeVariantStock } from "@/lib/stock";
 
 class OutOfStockError extends Error {}
@@ -93,10 +94,10 @@ export async function checkoutAction(formData: FormData) {
   if (!lines.length) redirect("/cart");
 
   const withCoupon = await applyCouponToTotals(totals, totals.subtotal);
-  // Un seul moyen de paiement : le virement bancaire.
-  const settings = await getSiteSettings();
-  if (settings.bankTransferEnabled !== "true") redirect("/checkout?error=virement");
-  const method = "TRANSFER";
+  // Un seul moyen de paiement : le virement bancaire, s'il est activé dans l'admin.
+  const payment = await resolveBankTransferPayment(String(formData.get("paymentMethod") ?? ""));
+  if (!payment.ok) redirect("/checkout?error=virement");
+  const method = payment.method;
   const shippingAddress = {
     fullName: String(formData.get("fullName") ?? session.name),
     phone: String(formData.get("phone") ?? ""),
@@ -178,6 +179,8 @@ export async function checkoutAction(formData: FormData) {
   await prisma.notification.create({
     data: { userId: session.id, type: "ORDER", title: `Commande ${order.number} enregistrée`, content: "En attente de virement bancaire.", link: `/account/orders/${order.id}` },
   });
+  // Email de confirmation avec les coordonnées bancaires (réglages serveur).
+  await sendOrderConfirmationEmail(session.email, session.name, order.number, order.total);
   // 1 point per euro spent: order.total is in cents, so divide by 100 first.
   await prisma.user.update({ where: { id: session.id }, data: { loyaltyPoints: { increment: Math.floor(order.total / 100) } } });
 
